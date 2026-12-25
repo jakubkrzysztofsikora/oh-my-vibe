@@ -23,7 +23,7 @@ handshake = {
     "config/write": {"runtime": {"config": {"theme": "ansi-dark"}}},
 }
 
-# From textual-dark, fourteen rows up is ansi-dark.
+# From textual-dark, eighteen rows up is ansi-dark.
 timeline: Timeline = [
     f"{_PROMPT}\r",
     turn_started(),
@@ -38,7 +38,7 @@ timeline: Timeline = [
     take_snapshot(),
     "\r",
     take_snapshot(),
-    "\x1b[A" * 14,
+    "\x1b[A" * 18,
     take_snapshot(),
     "\r",
     take_snapshot(),

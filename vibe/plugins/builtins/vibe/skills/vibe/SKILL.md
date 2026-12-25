@@ -202,7 +202,7 @@ built-in tool's settings, for an editor to validate `config.toml` against.
 active_model = "mistral-large-4-0"  # Model alias to pin; omit or set "" to follow the model catalog's recommended default
 
 # UI preferences
-theme = "auto"  # Follow terminal background, then OS light/dark preference
+theme = "auto"  # Follow terminal background, then OS light/dark preference; 28 built-in palettes plus auto
 disable_welcome_banner_animation = false
 disable_selection_animation = false  # Skip the light that sweeps across a copied selection (not shown on ANSI themes when the terminal does not report its palette)
 cursor_blink = true  # Blink the input cursor; false keeps it steady
