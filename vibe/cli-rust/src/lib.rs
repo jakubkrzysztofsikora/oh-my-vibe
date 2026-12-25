@@ -68,6 +68,7 @@ pub mod log_level_picker;
 pub mod logout_command;
 pub mod long_paste;
 pub mod loops;
+pub mod magic_keywords;
 pub mod mcp;
 pub mod mcp_command;
 pub mod mcp_oauth;

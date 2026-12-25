@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Five new themes in `/theme`: `github-light`, `github-dark`, `kanagawa`, `everforest` and `night-owl`, generated through the same Textual color-system pipeline as the existing themes
+- Magic keywords `ultrathink` and `chillax` in message prose raise or lower the thinking level for the session only, without persisting to config
 
 ## [3.2.9] - 2026-12-23
 

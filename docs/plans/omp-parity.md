@@ -8,7 +8,7 @@ Extend this Mistral Vibe fork with the useful capabilities of Oh My Pi while pre
 
 - [x] S1 — plan document (recreated on `vibe/omp-parity-f1be27`; the earlier `ff3ee728` commit was not present).
 - [x] S2 — theme catalog expansion. Added `github-light`, `github-dark`, `kanagawa`, `everforest`, `night-owl` (28 total). Verified: 28 unique names, light A→Z then dark A→Z, ACTIVE=13 (dracula), AUTO_RESOLVED=8 (ansi-dark), all 26 RGB themes pass scrollbar WCAG contrast, 21 focused Rust theme/color tests pass, 31 theme golden scenarios pass, 21 SVG goldens + goldens.lock regenerated.
-- [ ] S3 — magic keywords `ultrathink`/`chillax` (prose-only detection; session-scoped thinking write through `Scope::Session`, never persisted; notice and `user_hints` tip).
+- [x] S3 — magic keywords `ultrathink`/`chillax` (prose-only detection; session-scoped thinking write through `Scope::Session`, never persisted; notice and `user_hints` tip).
 - [ ] S4 — colorblind-safe diff mode (full-stack config flag: Python model, startup cache, serde-defaulted `StartupConfig` field per ADR 0014; diff additions blue instead of green).
 - [ ] S5 — status bar git segment (branch and dirty marker within the `footer_fit` budget).
 - [ ] S6 — model roles (`default`/`smol`/`slow`/`plan`/`commit`/`vision`/`task`/`advisor`/`tiny`), fallback chains, round-robin credentials, path-scoped models, and Prewalk (todo-gated handoff at first edit).

@@ -183,6 +183,7 @@ pub fn submit(
             );
         }
         ClassifiedInput::Prompt { text } => {
+            crate::magic_keywords::apply(app, client, &text);
             if defers_prompts(app) {
                 if defer_prompt(app, Prompt::marked(text, chips)) {
                     clear_and_remember(app, &value);
