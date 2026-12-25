@@ -1,5 +1,7 @@
 //! Central color palette, read live from the active theme.
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use ratatui::style::{Color, Modifier, Style};
 
 pub mod color_system;
@@ -279,6 +281,28 @@ pub fn text_success() -> Color {
 }
 pub fn text_error() -> Color {
     active().text_error
+}
+
+/// Whether diff additions render blue instead of green (config `colorblind_mode`).
+static COLORBLIND_MODE: AtomicBool = AtomicBool::new(false);
+
+pub fn set_colorblind_mode(on: bool) {
+    COLORBLIND_MODE.store(on, Ordering::Relaxed);
+}
+
+/// `$text-success` for diff additions: blue in colorblind mode, green otherwise.
+pub fn diff_addition() -> Color {
+    if COLORBLIND_MODE.load(Ordering::Relaxed) {
+        if is_ansi() {
+            Color::Blue
+        } else {
+            primary()
+        }
+    } else if is_ansi() {
+        status_ready()
+    } else {
+        text_success()
+    }
 }
 
 /// The remaining `$text-*` tints, computed as `contrast_text.tint(color 66%)`;

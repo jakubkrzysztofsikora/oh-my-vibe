@@ -86,6 +86,9 @@ pub struct ConfigView {
     /// Absent on an older server: every turn keeps its details shown, per ADR 0014.
     #[serde(default)]
     pub collapse_turn_details: bool,
+    /// Absent on an older server: diff additions stay green, per ADR 0014.
+    #[serde(default)]
+    pub colorblind_mode: bool,
     /// Absent on an older server: completion stays on, per ADR 0014.
     #[serde(default = "yes")]
     pub enable_file_autocomplete: bool,

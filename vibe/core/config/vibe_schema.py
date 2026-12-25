@@ -1591,6 +1591,13 @@ class VibeConfigSchema(ConfigSchema):  # noqa: PLR0904 - the effective config re
             "above the answer; a click on the group shows them."
         ),
     )
+    colorblind_mode: Annotated[bool, WithReplaceMerge()] = Field(
+        default=False,
+        description=(
+            "Render diff additions in blue instead of green for colorblind "
+            "accessibility."
+        ),
+    )
     enable_file_autocomplete: Annotated[bool, WithReplaceMerge()] = Field(
         default=True,
         description=(

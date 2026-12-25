@@ -234,11 +234,11 @@ fn gutter_styles(prefix: char, background: Color) -> (Style, Style) {
     match (prefix, theme::is_ansi()) {
         ('-', true) => (theme::text(theme::error()), theme::text(theme::error())),
         ('+', true) => (
-            theme::text(theme::status_ready()),
-            theme::text(theme::status_ready()),
+            theme::text(theme::diff_addition()),
+            theme::text(theme::diff_addition()),
         ),
         ('-', false) => (theme::text(theme::text_error()), muted),
-        ('+', false) => (theme::text(theme::text_success()), muted),
+        ('+', false) => (theme::text(theme::diff_addition()), muted),
         (_, _) => (theme::text(theme::text_muted()), muted),
     }
 }

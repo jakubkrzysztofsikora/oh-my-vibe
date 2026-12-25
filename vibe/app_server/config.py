@@ -134,6 +134,8 @@ class ConfigView(ProtocolModel):
     enable_user_hints: bool = True
     # Keep every turn's details shown when reading an older app-server response (ADR 0014).
     collapse_turn_details: bool = False
+    # Keep diff additions green when reading an older app-server response (ADR 0014).
+    colorblind_mode: bool = False
     # Preserve @ file completion when reading an older app-server response (ADR 0014).
     enable_file_autocomplete: bool = True
     file_watcher_for_autocomplete: bool

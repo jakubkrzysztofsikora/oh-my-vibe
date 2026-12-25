@@ -121,6 +121,11 @@ pub fn read_collapse_turn_details(result: &Value) -> bool {
     config(result).collapse_turn_details
 }
 
+/// Whether diff additions render blue instead of green (config `colorblind_mode`).
+pub fn read_colorblind_mode(result: &Value) -> bool {
+    config(result).colorblind_mode
+}
+
 /// Whether Ctrl+D asks for a second press (config `ask_confirmation_on_exit`).
 pub fn read_ask_confirmation_on_exit(result: &Value) -> bool {
     config(result).ask_confirmation_on_exit

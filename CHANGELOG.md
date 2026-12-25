@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Five new themes in `/theme`: `github-light`, `github-dark`, `kanagawa`, `everforest` and `night-owl`, generated through the same Textual color-system pipeline as the existing themes
 - Magic keywords `ultrathink` and `chillax` in message prose raise or lower the thinking level for the session only, without persisting to config
+- `colorblind_mode` config setting renders diff additions in blue instead of green for colorblind accessibility
 
 ## [3.2.9] - 2026-12-23
 
