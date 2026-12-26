@@ -39,6 +39,10 @@ pub struct Cli {
     #[arg(short = 'v', long = "version", action = ArgAction::Version)]
     _version: Option<bool>,
 
+    /// Print shell completions for bash, zsh, or fish and exit.
+    #[arg(long = "completions", value_name = "SHELL", value_parser = ["bash", "zsh", "fish"])]
+    pub completions: Option<String>,
+
     /// Change to this directory before running.
     #[arg(long = "workdir", env = "VIBE_CWD", overrides_with = "cwd")]
     pub cwd: Option<PathBuf>,

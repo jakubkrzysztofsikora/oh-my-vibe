@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Foundation config flags for upcoming features: `lsp_enabled`, `dap_enabled`, `memory_enabled`, `stream_rules_enabled`, `eval_cells_enabled`, `web_search_providers_enabled`, `symbol_preset`, `security_tools_enabled`
 - Config importers: `CLAUDE.md`, `.clinerules`, `.cursor/rules`, and `.github/copilot-instructions.md` are now read alongside `AGENTS.md` with the same trust gating and byte budget
 - `symbol_preset` config setting (unicode/nerd/ascii) controls UI glyphs via the new `ui::symbols` module
+- `omv --completions <bash|zsh|fish>` prints shell completions generated from the live command registry
 
 ## [3.2.9] - 2026-12-23
 

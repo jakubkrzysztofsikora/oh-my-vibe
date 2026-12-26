@@ -62,6 +62,14 @@ async fn run(
         }
         Err(error) => error.exit(),
     };
+    if let Some(shell) = &cli.completions {
+        if let Some(script) = vibe_rs::completions::generate(shell) {
+            print!("{script}");
+            return Ok(std::process::ExitCode::SUCCESS);
+        }
+        eprintln!("Unknown shell: {shell}");
+        return Ok(std::process::ExitCode::from(1));
+    }
     if let Some(vibe_rs::cli::CliCommand::Status { .. } | vibe_rs::cli::CliCommand::Stop { .. }) =
         &cli.command
     {

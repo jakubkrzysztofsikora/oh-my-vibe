@@ -25,7 +25,7 @@ Extend this Mistral Vibe fork with the useful capabilities of Oh My Pi while pre
 - [~] S16 — multi-provider `web_search` plus NVD/OSV/CISA KEV lookups. **Foundation done**: `web_search_providers_enabled` config flag. Provider chain remains.
 - [x] S17 — config importers for `CLAUDE.md`, `.clinerules`, `.cursor/rules`, and `.github/copilot-instructions.md`, with AGENTS.md trust gating and byte budget. Defer Codex/opencode config layers as a larger ADR-0005 change.
 - [x] S18 — symbol presets (unicode/nerd/ascii). Central `ui::symbols` module with preset-aware glyphs, wired to `symbol_preset` config.
-- [ ] S19 — metadata-driven shell completions (bash/zsh/fish from the live command registry).
+- [x] S19 — metadata-driven shell completions (bash/zsh/fish from the live command registry). `omv --completions <shell>` generates scripts.
 - [ ] S20 — session tree view (`/tree`).
 - [ ] S21 — internal URL schemes (`pr://`, `issue://`, `agent://`, `conflict://`) inside file tools.
 - [~] S22 — setting-gated `security_scan`, `generate_image`, and GitHub tools. **Foundation done**: `security_tools_enabled` config flag. Tool implementations remain.
