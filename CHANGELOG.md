@@ -30,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `/advisor [on|off]` toggles advisor mode (session-scoped); `/hub` shows the Agent Hub subagent roster
 - Eval cells (`vibe/core/tools/eval_cells.py`): persistent Python kernels with namespace state
 - Marketplace client (`vibe/core/tools/marketplace.py`): fetch and format plugin marketplace indexes; `/marketplace` command
+- LSP client (`vibe/core/tools/lsp.py`): JSON-RPC over stdio, server detection for Python/Rust/Go/TS, diagnostics and symbols
+- DAP client (`vibe/core/tools/dap.py`): debug adapter protocol, breakpoints, stack traces, stepping for debugpy/lldb-dap/dlv
 
 ## [3.2.9] - 2026-12-23
 

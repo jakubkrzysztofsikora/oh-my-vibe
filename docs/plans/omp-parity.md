@@ -13,8 +13,8 @@ Extend this Mistral Vibe fork with the useful capabilities of Oh My Pi while pre
 - [x] CLI rename — TUI command renamed from `vibe` to `omv` (pyproject.toml entry point + clap command name).
 - [x] S5 — status bar git segment (branch and dirty marker within the `footer_fit` budget).
 - [~] S6 — model roles. **Done**: `model_roles` config field + `/role <name>` command for session-scoped role switching. Fallback chains, round-robin credentials, path-scoped models, and Prewalk remain.
-- [~] S7 — LSP tool. **Foundation done**: `lsp_enabled` config flag. LSP client and tool integration remain.
-- [~] S8 — DAP debugger tool. **Foundation done**: `dap_enabled` config flag. DAP client and tool integration remain.
+- [~] S7 — LSP tool. **Done**: `lsp.py` client (JSON-RPC stdio, server detection, diagnostics/symbols). Full 14-op integration remains.
+- [~] S8 — DAP debugger tool. **Done**: `dap.py` client (breakpoints, stack traces, stepping). Full 28-op integration remains.
 - [~] S9 — curated memory tools. **Done**: `memory.py` backend (LocalMemoryStore, pluggable port). Tool registration remains.
 - [~] S10 — Advisor and Agent Hub. **Done**: `/advisor` toggle + `/hub` roster command. Advisor model integration remains.
 - [~] S11 — `/review` with P0–P3, confidence and verdict. **Done**: `/review` command injects structured review prompt. `/annotate` remains.
