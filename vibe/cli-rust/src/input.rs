@@ -136,7 +136,9 @@ pub fn handle_priority_key(app: &mut App, client: &Arc<Client>, key: KeyEvent) -
     if key.modifiers.contains(KeyModifiers::ALT) && key.code == KeyCode::Char('/') {
         if let Some(ghost) = app.ghost_text.take() {
             if !ghost.is_empty() {
-                app.chat_input.input.insert_str(app.chat_input.cursor, &ghost);
+                app.chat_input
+                    .input
+                    .insert_str(app.chat_input.cursor, &ghost);
                 app.chat_input.cursor += ghost.len();
             }
             return Some(false);

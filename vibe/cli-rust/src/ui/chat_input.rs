@@ -168,10 +168,8 @@ fn draw_box(app: &App, f: &mut Frame, area: Rect, title: Line<'static>) -> Optio
     if let Some(ghost) = &app.ghost_text {
         if !ghost.is_empty() && body.is_empty() && owns_keys {
             if let Some(last) = lines.last_mut() {
-                last.spans.push(Span::styled(
-                    ghost.clone(),
-                    theme::placeholder_style(),
-                ));
+                last.spans
+                    .push(Span::styled(ghost.clone(), theme::placeholder_style()));
             }
         }
     }
