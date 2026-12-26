@@ -25,7 +25,7 @@ curl -fsSL https://github.com/jakubkrzysztofsikora/oh-my-vibe/releases/latest/do
 On any platform with [uv](https://docs.astral.sh/uv/), install straight from a tag:
 
 ```bash
-uv tool install --force git+https://github.com/jakubkrzysztofsikora/oh-my-vibe@v3.4.2
+uv tool install --force git+https://github.com/jakubkrzysztofsikora/oh-my-vibe@v3.4.3
 ```
 
 Then, in your project:
