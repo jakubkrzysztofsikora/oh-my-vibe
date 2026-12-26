@@ -95,6 +95,7 @@ const COMMANDS: &[Command] = &[
     cmd(&["/help"], "Show help message", true),
     cmd(&["/config"], "Edit config settings", false),
     cmd(&["/model"], "Select active model", true).after_jobs(),
+    cmd(&["/role"], "Switch to a named model role (from model_roles config)", true).args("<name>").after_jobs(),
     cmd(&["/thinking", "/effort"], "Select thinking level", true).args("[level]").after_jobs(),
     cmd(&["/reload"], "Reload configuration, agent instructions, and skills from disk", false),
     cmd(&["/clear", "/new"], "Start a new conversation. Optionally pass a prompt to seed it.", false).args("[prompt]").drops_queue(),

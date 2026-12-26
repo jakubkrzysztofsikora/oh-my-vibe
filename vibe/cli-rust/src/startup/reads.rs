@@ -151,6 +151,11 @@ pub fn read_reasoning_core_mamba_size(result: &Value) -> String {
     config(result).reasoning_core_mamba_size.clone()
 }
 
+/// The named model roles mapping (config `model_roles`).
+pub fn read_model_roles(result: &Value) -> std::collections::HashMap<String, String> {
+    config(result).model_roles.clone()
+}
+
 /// Whether Ctrl+D asks for a second press (config `ask_confirmation_on_exit`).
 pub fn read_ask_confirmation_on_exit(result: &Value) -> bool {
     config(result).ask_confirmation_on_exit

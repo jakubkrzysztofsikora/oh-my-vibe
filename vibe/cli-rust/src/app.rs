@@ -230,6 +230,8 @@ pub struct Session {
     pub cwd: Option<String>,
     /// Git branch and dirty marker for the cwd, shown in the footer (e.g. `main *`).
     pub git_segment: Option<String>,
+    /// Named model roles mapping role names to model aliases (S6).
+    pub model_roles: std::collections::HashMap<String, String>,
     /// The folder the last `cwd::follow` left, for `/cd -`.
     pub previous_cwd: Option<String>,
     /// How the `!` shell reads quotes, from `initialize`; `None` from an older server.

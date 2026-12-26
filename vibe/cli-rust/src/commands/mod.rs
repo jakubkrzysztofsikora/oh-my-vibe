@@ -18,6 +18,7 @@ mod raw;
 pub mod reply;
 pub mod retry;
 pub mod retry_prompt;
+pub mod role;
 pub mod shell;
 pub mod simple;
 pub mod stress;

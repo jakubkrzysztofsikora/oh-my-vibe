@@ -64,7 +64,7 @@ pub use launch::{
 };
 pub use reads::{
     read_ask_confirmation_on_exit, read_collapse_turn_details, read_colorblind_mode,
-    read_enable_sticky_prompt, read_enable_user_hints, read_pr_monitoring,
+    read_enable_sticky_prompt, read_enable_user_hints, read_model_roles, read_pr_monitoring,
     read_reasoning_core_copilot_mode, read_reasoning_core_enabled, read_reasoning_core_mamba_size,
     read_reasoning_core_sidecar_port, read_show_subagent_status_list, read_show_thinking_nodes,
     read_symbol_preset, read_tokens, read_vim_keybindings, ConfigRead,
