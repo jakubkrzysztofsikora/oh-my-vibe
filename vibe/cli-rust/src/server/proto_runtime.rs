@@ -89,6 +89,9 @@ pub struct ConfigView {
     /// Absent on an older server: diff additions stay green, per ADR 0014.
     #[serde(default)]
     pub colorblind_mode: bool,
+    /// Absent on an older server: no named model roles, per ADR 0014.
+    #[serde(default)]
+    pub model_roles: std::collections::HashMap<String, String>,
     /// Absent on an older server: completion stays on, per ADR 0014.
     #[serde(default = "yes")]
     pub enable_file_autocomplete: bool,

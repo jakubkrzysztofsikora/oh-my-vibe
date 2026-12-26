@@ -986,6 +986,14 @@ class VibeConfigSchema(ConfigSchema):  # noqa: PLR0904 - the effective config re
             " default model."
         ),
     )
+    # Named model roles (e.g. "smol", "plan") mapping to model aliases in `models`.
+    model_roles: Annotated[dict[str, str], WithReplaceMerge()] = Field(
+        default_factory=dict,
+        description=(
+            "Named model roles mapping to model aliases, e.g. "
+            '"smol" = "mistral-small". Switch with /role <name>.'
+        ),
+    )
     # Other names for catalog models (model ID -> names), populated at runtime
     # by the model catalog layer: a pin on one of them selects that model.
     catalog_model_aliases: Annotated[dict[str, list[str]], WithReplaceMerge()] = Field(

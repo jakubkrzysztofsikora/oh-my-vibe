@@ -143,6 +143,7 @@ def project_config_view(
         enable_user_hints=config.enable_user_hints,
         collapse_turn_details=config.collapse_turn_details,
         colorblind_mode=config.colorblind_mode,
+        model_roles=config.model_roles,
         enable_file_autocomplete=config.enable_file_autocomplete,
         file_watcher_for_autocomplete=config.file_watcher_for_autocomplete,
         ask_confirmation_on_exit=config.ask_confirmation_on_exit,

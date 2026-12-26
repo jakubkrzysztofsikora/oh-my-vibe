@@ -12,7 +12,7 @@ Extend this Mistral Vibe fork with the useful capabilities of Oh My Pi while pre
 - [x] S4 — colorblind-safe diff mode (full-stack config flag: Python model, startup cache, serde-defaulted `StartupConfig` field per ADR 0014; diff additions blue instead of green).
 - [x] CLI rename — TUI command renamed from `vibe` to `omv` (pyproject.toml entry point + clap command name).
 - [x] S5 — status bar git segment (branch and dirty marker within the `footer_fit` budget).
-- [ ] S6 — model roles (`default`/`smol`/`slow`/`plan`/`commit`/`vision`/`task`/`advisor`/`tiny`), fallback chains, round-robin credentials, path-scoped models, and Prewalk (todo-gated handoff at first edit).
+- [~] S6 — model roles (`default`/`smol`/`slow`/`plan`/`commit`/`vision`/`task`/`advisor`/`tiny`), fallback chains, round-robin credentials, path-scoped models, and Prewalk (todo-gated handoff at first edit). **Foundation done**: `model_roles` config field (Python schema → app-server → Rust proto). Role switching UI, fallbacks, and Prewalk remain.
 - [ ] S7 — LSP tool (diagnostics, symbols, renames through `workspace/willRenameFiles`, code actions).
 - [ ] S8 — DAP debugger tool (`lldb-dap`/`dlv`/`debugpy`).
 - [ ] S9 — curated memory tools (`retain`/`recall`/`reflect`/`learn`/`memory_edit`, local backend port, project-scoped).

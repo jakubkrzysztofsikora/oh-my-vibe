@@ -136,6 +136,8 @@ class ConfigView(ProtocolModel):
     collapse_turn_details: bool = False
     # Keep diff additions green when reading an older app-server response (ADR 0014).
     colorblind_mode: bool = False
+    # Named model roles mapping to model aliases; empty on older servers (ADR 0014).
+    model_roles: dict[str, str] = Field(default_factory=dict)
     # Preserve @ file completion when reading an older app-server response (ADR 0014).
     enable_file_autocomplete: bool = True
     file_watcher_for_autocomplete: bool

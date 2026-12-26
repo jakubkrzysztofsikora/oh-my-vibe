@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Magic keywords `ultrathink` and `chillax` in message prose raise or lower the thinking level for the session only, without persisting to config
 - `colorblind_mode` config setting renders diff additions in blue instead of green for colorblind accessibility
 - The footer now shows the git branch and dirty marker (e.g. `main *`) next to the working directory
+- `model_roles` config setting maps named roles (e.g. `smol`, `plan`) to model aliases for quick switching
 
 ## [3.2.9] - 2026-12-23
 
