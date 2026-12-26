@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-26
+
 ### Added
 
 - Five new themes in `/theme`: `github-light`, `github-dark`, `kanagawa`, `everforest` and `night-owl`, generated through the same Textual color-system pipeline as the existing themes
@@ -32,6 +34,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Marketplace client (`vibe/core/tools/marketplace.py`): fetch and format plugin marketplace indexes; `/marketplace` command
 - LSP client (`vibe/core/tools/lsp.py`): JSON-RPC over stdio, server detection for Python/Rust/Go/TS, diagnostics and symbols
 - DAP client (`vibe/core/tools/dap.py`): debug adapter protocol, breakpoints, stack traces, stepping for debugpy/lldb-dap/dlv
+
+### Changed
+
+- CLI command renamed from `vibe` to `omv` (pyproject.toml entry point + clap command name)
+- Product rebrand: "Mistral Vibe" → "Oh My Vibe" in all user-facing strings (banner, setup wizard, logout, suspend, commands, CLI about text, commit signature template)
 
 ## [3.2.9] - 2026-12-23
 
