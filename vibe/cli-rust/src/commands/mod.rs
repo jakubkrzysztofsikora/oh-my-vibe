@@ -24,6 +24,7 @@ pub mod simple;
 pub mod stress;
 pub mod submission;
 mod thinking;
+pub mod tree;
 pub mod waiting;
 pub mod whoami;
 

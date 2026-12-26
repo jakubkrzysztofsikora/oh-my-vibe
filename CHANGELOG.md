@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `omv --completions <bash|zsh|fish>` prints shell completions generated from the live command registry
 - S24: reasoning-core native sidecar integration — `reasoning_core_enabled` auto-starts the Mamba-3 scoring sidecar via `rc sidecar`, with RAM-based model sizing (`reasoning_core_mamba_size`: auto/893m/1.5b) and copilot mode (`reasoning_core_copilot_mode`). At most one sidecar runs per machine; an already-running sidecar is reused.
 - `/role <name>` switches the active model to a named role from `model_roles` config (session-scoped); bare `/role` lists available roles
+- `/tree` shows the current session and its child subagent sessions as a tree
+- Internal URL schemes (`pr://`, `issue://`, `agent://`, `conflict://`) recognized by file tools via `vibe/core/tools/url_schemes.py`
 
 ## [3.2.9] - 2026-12-23
 

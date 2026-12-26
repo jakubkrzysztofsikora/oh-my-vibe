@@ -26,8 +26,8 @@ Extend this Mistral Vibe fork with the useful capabilities of Oh My Pi while pre
 - [x] S17 — config importers for `CLAUDE.md`, `.clinerules`, `.cursor/rules`, and `.github/copilot-instructions.md`, with AGENTS.md trust gating and byte budget. Defer Codex/opencode config layers as a larger ADR-0005 change.
 - [x] S18 — symbol presets (unicode/nerd/ascii). Central `ui::symbols` module with preset-aware glyphs, wired to `symbol_preset` config.
 - [x] S19 — metadata-driven shell completions (bash/zsh/fish from the live command registry). `omv --completions <shell>` generates scripts.
-- [ ] S20 — session tree view (`/tree`).
-- [ ] S21 — internal URL schemes (`pr://`, `issue://`, `agent://`, `conflict://`) inside file tools.
+- [x] S20 — session tree view (`/tree`). Shows current session + child subagents.
+- [~] S21 — internal URL schemes (`pr://`, `issue://`, `agent://`, `conflict://`) inside file tools. **Done**: `url_schemes.py` resolver module. Tool integration remains.
 - [~] S22 — setting-gated `security_scan`, `generate_image`, and GitHub tools. **Foundation done**: `security_tools_enabled` config flag. Tool implementations remain.
 - [ ] S23 — plugins marketplace and provider expansion; Mistral remains the default.
 - [x] S24 — reasoning-core native sidecar. `reasoning_core_enabled` auto-starts the Mamba-3 scoring sidecar via `rc sidecar --port`. RAM-based model sizing (`reasoning_core_mamba_size`: auto/893m/1.5b, auto picks 1.5b at >=8GB available). Copilot mode (`reasoning_core_copilot_mode`). At most one sidecar per machine; an already-running sidecar is reused. Requires the `reasoning-core` package with the `rc` CLI installed.
