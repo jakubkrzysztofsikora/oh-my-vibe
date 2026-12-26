@@ -147,6 +147,11 @@ class ConfigView(ProtocolModel):
     web_search_providers_enabled: bool = False
     symbol_preset: str = "unicode"
     security_tools_enabled: bool = False
+    # S24: reasoning-core native sidecar; all default off on older servers (ADR 0014).
+    reasoning_core_enabled: bool = False
+    reasoning_core_copilot_mode: bool = False
+    reasoning_core_sidecar_port: int = 8765
+    reasoning_core_mamba_size: str = "auto"
     # Preserve @ file completion when reading an older app-server response (ADR 0014).
     enable_file_autocomplete: bool = True
     file_watcher_for_autocomplete: bool

@@ -55,6 +55,14 @@ fn default_symbol_preset() -> String {
     "unicode".to_owned()
 }
 
+fn default_rc_port() -> u16 {
+    8765
+}
+
+fn default_rc_mamba_size() -> String {
+    "auto".to_owned()
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ConfigView {
@@ -113,6 +121,15 @@ pub struct ConfigView {
     pub symbol_preset: String,
     #[serde(default)]
     pub security_tools_enabled: bool,
+    /// S24: reasoning-core native sidecar; defaults off on older servers, per ADR 0014.
+    #[serde(default)]
+    pub reasoning_core_enabled: bool,
+    #[serde(default)]
+    pub reasoning_core_copilot_mode: bool,
+    #[serde(default = "default_rc_port")]
+    pub reasoning_core_sidecar_port: u16,
+    #[serde(default = "default_rc_mamba_size")]
+    pub reasoning_core_mamba_size: String,
     /// Absent on an older server: completion stays on, per ADR 0014.
     #[serde(default = "yes")]
     pub enable_file_autocomplete: bool,

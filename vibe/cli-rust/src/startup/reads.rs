@@ -131,6 +131,26 @@ pub fn read_symbol_preset(result: &Value) -> String {
     config(result).symbol_preset.clone()
 }
 
+/// Whether the reasoning-core sidecar is enabled (config `reasoning_core_enabled`).
+pub fn read_reasoning_core_enabled(result: &Value) -> bool {
+    config(result).reasoning_core_enabled
+}
+
+/// Whether reasoning-core copilot mode is on (config `reasoning_core_copilot_mode`).
+pub fn read_reasoning_core_copilot_mode(result: &Value) -> bool {
+    config(result).reasoning_core_copilot_mode
+}
+
+/// The reasoning-core sidecar port (config `reasoning_core_sidecar_port`).
+pub fn read_reasoning_core_sidecar_port(result: &Value) -> u16 {
+    config(result).reasoning_core_sidecar_port
+}
+
+/// The reasoning-core Mamba size (config `reasoning_core_mamba_size`).
+pub fn read_reasoning_core_mamba_size(result: &Value) -> String {
+    config(result).reasoning_core_mamba_size.clone()
+}
+
 /// Whether Ctrl+D asks for a second press (config `ask_confirmation_on_exit`).
 pub fn read_ask_confirmation_on_exit(result: &Value) -> bool {
     config(result).ask_confirmation_on_exit

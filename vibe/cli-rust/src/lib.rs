@@ -106,6 +106,7 @@ pub mod question_app;
 pub mod question_input;
 pub mod quit_manager;
 pub mod rail;
+pub mod reasoning_core;
 pub mod release_notes;
 pub mod replay;
 pub mod replay_fence;

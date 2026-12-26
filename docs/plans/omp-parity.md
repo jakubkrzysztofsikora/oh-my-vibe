@@ -30,6 +30,7 @@ Extend this Mistral Vibe fork with the useful capabilities of Oh My Pi while pre
 - [ ] S21 — internal URL schemes (`pr://`, `issue://`, `agent://`, `conflict://`) inside file tools.
 - [~] S22 — setting-gated `security_scan`, `generate_image`, and GitHub tools. **Foundation done**: `security_tools_enabled` config flag. Tool implementations remain.
 - [ ] S23 — plugins marketplace and provider expansion; Mistral remains the default.
+- [x] S24 — reasoning-core native sidecar. `reasoning_core_enabled` auto-starts the Mamba-3 scoring sidecar via `rc sidecar --port`. RAM-based model sizing (`reasoning_core_mamba_size`: auto/893m/1.5b, auto picks 1.5b at >=8GB available). Copilot mode (`reasoning_core_copilot_mode`). At most one sidecar per machine; an already-running sidecar is reused. Requires the `reasoning-core` package with the `rc` CLI installed.
 
 ## Existing Vibe capabilities — do not redo
 

@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Config importers: `CLAUDE.md`, `.clinerules`, `.cursor/rules`, and `.github/copilot-instructions.md` are now read alongside `AGENTS.md` with the same trust gating and byte budget
 - `symbol_preset` config setting (unicode/nerd/ascii) controls UI glyphs via the new `ui::symbols` module
 - `omv --completions <bash|zsh|fish>` prints shell completions generated from the live command registry
+- S24: reasoning-core native sidecar integration — `reasoning_core_enabled` auto-starts the Mamba-3 scoring sidecar via `rc sidecar`, with RAM-based model sizing (`reasoning_core_mamba_size`: auto/893m/1.5b) and copilot mode (`reasoning_core_copilot_mode`). At most one sidecar runs per machine; an already-running sidecar is reused.
 
 ## [3.2.9] - 2026-12-23
 

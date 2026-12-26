@@ -1029,6 +1029,8 @@ pub struct App {
     pub chat_input: ChatInput,
     pub vim: crate::vim::Vim,
     pub session: Session,
+    /// The reasoning-core sidecar process, when enabled (S24).
+    pub reasoning_core_sidecar: Option<crate::reasoning_core::Sidecar>,
     pub agents: Agents,
     pub view: View,
     pub selection: SelectionState,

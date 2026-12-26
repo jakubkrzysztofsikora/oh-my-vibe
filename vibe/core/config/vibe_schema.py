@@ -1026,6 +1026,22 @@ class VibeConfigSchema(ConfigSchema):  # noqa: PLR0904 - the effective config re
     security_tools_enabled: Annotated[bool, WithReplaceMerge()] = Field(
         default=False, description="Enable security_scan, generate_image, and GitHub tools."
     )
+    # S24: reasoning-core native sidecar integration.
+    reasoning_core_enabled: Annotated[bool, WithReplaceMerge()] = Field(
+        default=False,
+        description="Enable reasoning-core pre-write containment sidecar (Mamba-3 SSM scoring).",
+    )
+    reasoning_core_copilot_mode: Annotated[bool, WithReplaceMerge()] = Field(
+        default=False,
+        description="Reasoning-core copilot mode: advisory scoring without hard blocks.",
+    )
+    reasoning_core_sidecar_port: Annotated[int, WithReplaceMerge()] = Field(
+        default=8765, description="Port for the reasoning-core sidecar daemon."
+    )
+    reasoning_core_mamba_size: Annotated[str, WithReplaceMerge()] = Field(
+        default="auto",
+        description="Mamba-3 model size: auto (RAM-based), 893m, or 1.5b.",
+    )
     # Other names for catalog models (model ID -> names), populated at runtime
     # by the model catalog layer: a pin on one of them selects that model.
     catalog_model_aliases: Annotated[dict[str, list[str]], WithReplaceMerge()] = Field(
