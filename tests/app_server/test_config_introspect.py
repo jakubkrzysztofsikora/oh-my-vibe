@@ -699,6 +699,25 @@ async def test_a_project_target_runtime_is_shadowed_and_omitted_from_sources(
     ]
 
 
+def test_an_allowlist_that_matches_no_model_still_renders_the_settings_rows() -> None:
+    """A broken model pin must not take the settings screen down with it."""
+    config = VibeConfigSchema.model_validate({
+        "allowed_models": ["no-such-model"],
+        "enable_builtin_models": False,
+        "enable_model_catalog": False,
+    })
+
+    with pytest.raises(ValueError, match="not found in configuration"):
+        config.get_active_model()
+
+    wires = {wire.name: wire for wire in build_field_wires(config, {})}
+
+    assert "auto_compact_threshold" in wires
+    assert wires["auto_compact_threshold"].value is None
+    assert wires["auto_compact_threshold"].path.endswith("/auto_compact_threshold")
+    assert wires["max_context_length"].value is None
+
+
 def test_the_settings_screen_never_shows_the_vibebot_ceiling() -> None:
     """Vibebot is behind the closed `vibe_bot` flag: its setting stays out of /config and Desktop's settings."""
     wires = build_field_wires(VibeConfigSchema(), {})

@@ -48,6 +48,16 @@ from vibe.core.utils.merge import MergeStrategy
 
 DEFAULT_ORIGIN = "default"
 AUTO_COMPACT_THRESHOLD = "auto_compact_threshold"
+
+
+def _active_model_label(config: VibeConfigSchema) -> str:
+    """Alias for a description hint; an unresolvable model is not an error here."""
+    try:
+        return f" ({config.get_active_model().alias})"
+    except ValueError:
+        return ""
+
+
 MAX_CONTEXT_LENGTH = "max_context_length"
 TELEMETRY_FIELD = "enable_telemetry"
 _REDACTED = "<redacted>"
@@ -308,6 +318,30 @@ async def collect_layer_values(
     return values
 
 
+def _unscoped_model_wire(
+    config: VibeConfigSchema,
+    layer_values: Mapping[str, list[ConfigLayerValueWire]],
+    name: str,
+    *,
+    description: str,
+    path_prefix: str,
+    popular: frozenset[str],
+    fallback: str,
+) -> ConfigFieldWire:
+    """Render a model-scoped row when no model is resolvable."""
+    path = f"{path_prefix}/{escape_json_pointer_token(fallback)}"
+    return ConfigFieldWire(
+        name=name,
+        kind=ConfigFieldKind.INT,
+        description=description,
+        value=getattr(config, fallback, None),
+        path=path,
+        popular=name in popular,
+        enum_choices=[],
+        layer_values=list(layer_values.get(fallback, [])),
+    )
+
+
 def _model_scoped_wire(
     config: VibeConfigSchema,
     layer_values: Mapping[str, list[ConfigLayerValueWire]],
@@ -324,7 +358,20 @@ def _model_scoped_wire(
     ``fallback``, the top-level field the model takes its value from, when one
     exists.
     """
-    active_model = config.get_active_model()
+    try:
+        active_model = config.get_active_model()
+    except ValueError:
+        # A config whose allowlist matches no model still has to render: show
+        # the top-level field it would fall back to instead of failing the page.
+        return _unscoped_model_wire(
+            config,
+            layer_values,
+            name,
+            description=description,
+            path_prefix=path_prefix,
+            popular=popular,
+            fallback=fallback or name,
+        )
     path = _model_field_path(active_model.alias, name, prefix=path_prefix)
     values = list(layer_values.get(path, []))
     if not values and fallback is not None:
@@ -383,7 +430,7 @@ def build_field_wires(
                     name,
                     description=(
                         "Token count before automatic compaction for the active "
-                        f"model ({config.get_active_model().alias}). Unset uses "
+                        f"model{_active_model_label(config)}. Unset uses "
                         "the default for the model's context window."
                     ),
                     path_prefix=path_prefix,
@@ -423,9 +470,8 @@ def build_field_wires(
             layer_values,
             MAX_CONTEXT_LENGTH,
             description=(
-                "Context window of the active model "
-                f"({config.get_active_model().alias}). The compaction threshold "
-                "defaults to a value derived from it."
+                f"Context window of the active model{_active_model_label(config)}. "
+                "The compaction threshold defaults to a value derived from it."
             ),
             path_prefix=path_prefix,
             popular=popular,
