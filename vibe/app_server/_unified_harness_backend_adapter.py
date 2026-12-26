@@ -762,6 +762,13 @@ from vibe.app_server._skills import (
     skill_identity,
 )
 from vibe.app_server._skills_service import SkillsController
+from vibe.app_server._skuba_advisor import (
+    SessionAdvisor,
+    advisor_completion,
+    advisor_enabled,
+    advisor_reasoning_enabled,
+    advisor_secret_values,
+)
 from vibe.app_server._state import with_requested_history
 from vibe.app_server._stored_subscriptions import (
     clear_stored_archive_on_merge,
@@ -14700,6 +14707,8 @@ class UnifiedHarnessBackendAdapter(  # noqa: PLR0904 - implements app-server ses
         # Reports the root's entries and Turn ends whether or not a client
         # follows the session.
         self._follower = SessionFollower(session.session_id)
+        self._skuba_advisor: SessionAdvisor | None = None
+        self._unfollow_skuba_advisor: Callable[[], None] | None = None
         # On the Session API path the app server owns the prompt queue; on the
         # direct path the local runtime still does.
         self._prompt_queue: PromptQueue | None = None
@@ -14898,6 +14907,26 @@ class UnifiedHarnessBackendAdapter(  # noqa: PLR0904 - implements app-server ses
             )
         )
         self._prompt_suggester = PromptSuggester(self._utility_call_context)
+        if advisor_enabled():
+            try:
+                self._skuba_advisor = SessionAdvisor(
+                    session_id=self.session_id,
+                    completion=advisor_completion(context=self._utility_call_context),
+                    channels=_SkubaAdvisorChannels(self),
+                    secret_values=lambda: advisor_secret_values(
+                        self.config, self.session_utility_credentials
+                    ),
+                    history_reader=self.title_history,
+                    include_reasoning=advisor_reasoning_enabled(),
+                )
+                self._unfollow_skuba_advisor = self._follower.add_consumer(
+                    self._skuba_advisor
+                )
+            except Exception as exc:
+                # An optional reviewer must never prevent the primary Session
+                # from opening.  Do not log exception text: it may quote data.
+                self._skuba_advisor = None
+                logger.warning("Skuba advisor could not start (%s)", type(exc).__name__)
         self._side_question_answerer = SideQuestionAnswerer(self._utility_call_context)
         self._image_describer = SessionImageDescriber(
             lambda: self._context.config_orchestrator.config,
@@ -23271,6 +23300,16 @@ class UnifiedHarnessBackendAdapter(  # noqa: PLR0904 - implements app-server ses
         if self._titler is not None:
             await self._titler.close()
 
+    async def _close_skuba_advisor(self) -> None:
+        unfollow = getattr(self, "_unfollow_skuba_advisor", None)
+        if unfollow is not None:
+            unfollow()
+            self._unfollow_skuba_advisor = None
+        advisor = getattr(self, "_skuba_advisor", None)
+        self._skuba_advisor = None
+        if advisor is not None:
+            await advisor.close()
+
     def _release_titles(self) -> None:
         """After this Session's last metadata write at close, so a rename that
         comes later writes the closed Session's metadata over it.
@@ -23619,6 +23658,35 @@ class UnifiedHarnessBackendAdapter(  # noqa: PLR0904 - implements app-server ses
         # Clear before spawning runtime tasks so child tasks never inherit it.
         _PENDING_START_RAW_USER_BLOCKS.set(None)
         self._record_user_prompt_urls(blocks)
+
+    async def start_skuba_advisor_turn(self, text: str, key: str) -> str:
+        """Start one injected advisor escalation through the normal turn gate."""
+        # Imported here: session start keeps the Session API out of its imports.
+        from vibe.app_server._session_api_projection import INJECTED
+
+        delivery_key = f"skuba-advisor:{key}"
+        result = await self._start_turn(
+            TurnStartParams(
+                idempotency_key=delivery_key,
+                session_id=self.session_id,
+                message=[TextContentBlock(text=text)],
+                injected=True,
+                client_user_message_id=delivery_key,
+            ),
+            source="advisor",
+            content_meta={INJECTED: True},
+        )
+        try:
+            if result.after_response is not None:
+                result.after_response()
+        except BaseException:
+            if result.on_response_abandoned is not None:
+                result.on_response_abandoned()
+            raise
+        if result.runtime_updated:
+            self._runtime_unannounced = True
+            await self._announce_unannounced_runtime()
+        return result.response.turn.id
 
     async def start_turn(
         self, params: TurnStartParams
@@ -28718,6 +28786,7 @@ class UnifiedHarnessBackendAdapter(  # noqa: PLR0904 - implements app-server ses
         finally:
             self._closing -= 1
         try:
+            await self._close_skuba_advisor()
             running = getattr(self, "_running", None)
             if (
                 running is not None
@@ -33122,6 +33191,58 @@ def _process_effect_id(process_id: str) -> str:
 
 def _is_pr_command(command: str) -> bool:
     return bool(is_pr_creation_command(command) or extract_checked_out_prs(command))
+
+
+class _SkubaAdvisorChannels:
+    """Narrow SessionCommands/adapter ports used by the optional advisor."""
+
+    def __init__(self, adapter: UnifiedHarnessBackendAdapter) -> None:
+        self._adapter = adapter
+
+    def active_turn_id(self) -> str | None:
+        return self._adapter.active_turn_id
+
+    async def steer_context(self, turn_id: str, text: str) -> None:
+        if self._adapter._closed or self._adapter.active_turn_id != turn_id:
+            raise SessionBackendError(
+                ProtocolErrorCode.STALE_TURN, "The advisor turn is no longer active"
+            )
+        await harness_call(
+            self._adapter._commands.steer_context(
+                self._adapter.session_id, turn_id, text
+            )
+        )
+
+    async def steer_turn(self, turn_id: str, text: str, key: str) -> None:
+        from vibe.app_server._session_api_projection import INJECTED
+
+        delivery_key = f"skuba-advisor:{key}"
+        result = await harness_call(
+            self._adapter._commands.steer_turn(
+                TurnSteerParams(
+                    idempotency_key=delivery_key,
+                    session_id=self._adapter.session_id,
+                    expected_turn_id=turn_id,
+                    message=[TextContentBlock(text=text)],
+                    client_user_message_id=delivery_key,
+                    inject_invoked_skill=False,
+                ),
+                content_meta={INJECTED: True},
+            )
+        )
+        try:
+            if result.after_response is not None:
+                result.after_response()
+        except BaseException:
+            if result.on_response_abandoned is not None:
+                result.on_response_abandoned()
+            raise
+
+    async def start_turn(self, text: str, key: str) -> str:
+        return await self._adapter.start_skuba_advisor_turn(text, key)
+
+    async def tell_model(self, text: str) -> None:
+        await self._adapter.tell_model(text)
 
 
 class _ShellTelemetry:

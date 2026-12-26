@@ -47,16 +47,31 @@ FAST_MODEL_CANDIDATES: tuple[ModelConfig, ...] = (
     ),
 )
 
+# The Skuba advisor is opt-in and intentionally independent of the primary
+# model. Its route is fixed to Mistral 5 Flash on the public Mistral /v1 API;
+# configuration may name that alias but cannot redirect it.
+DEFAULT_ADVISOR_MODEL = ModelConfig(
+    name="mistral-5-0-flash",
+    provider="mistral",
+    alias="mistral-5-0-flash",
+    display_name="Mistral 5 Flash",
+    thinking="max",
+    thinking_levels=["low", "high", "max"],
+    max_context_length=1_048_576,
+)
+
 _PUBLIC_MISTRAL_API_ORIGIN = ("https", "api.mistral.ai", 443)
 
 # Test-only kill switch for harnesses that run the real CLI against a mock model.
 _DISABLE_MODEL_PROBE_ENV_VAR = "VIBE_TEST_DISABLE_MODEL_PROBE"
 
 __all__ = [
+    "DEFAULT_ADVISOR_MODEL",
     "FAST_MODEL_CANDIDATES",
     "ensure_utility_models_probed",
     "is_fast_utility_model",
     "run_utility_completion",
+    "select_advisor_model",
     "select_utility_model",
 ]
 
@@ -74,12 +89,56 @@ def select_utility_model(
     ``credentials`` is the connection's (see ``UtilityCredentials``); without
     it, a fast model is used only with an API key.
     """
+    if feature is UtilityFeature.ADVISOR:
+        selected = select_advisor_model(config)
+        if selected is None:
+            raise ValueError("The advisor model is not configured")
+        return selected
     if feature is not None and (override := config.get_utility_model(feature)):
         return override, config.get_provider_for_model(override)
     if discovered := _discovered_fast_model(config, credentials):
         return discovered
     active = config.get_active_model()
     return active, config.get_provider_for_model(active)
+
+
+def select_advisor_model(
+    config: VibeConfigSchema,
+) -> tuple[ModelConfig, ProviderConfig] | None:
+    """Resolve only the fixed Mistral 5 Flash max-effort public-API route.
+
+    Project, user, and merged configuration can name the alias, but cannot
+    redirect the advisor to another model, provider, or API origin. A mismatch
+    fails closed instead of falling back to the primary model.
+    """
+    alias = config.utility_models.alias_for(UtilityFeature.ADVISOR)
+    if alias:
+        configured = config.get_utility_model(UtilityFeature.ADVISOR)
+        if configured is None or configured.name != DEFAULT_ADVISOR_MODEL.name:
+            return None
+        provider = config.get_provider_for_model(configured)
+    else:
+        if config.allowed_models and not name_matches(
+            DEFAULT_ADVISOR_MODEL.name, config.allowed_models
+        ):
+            return None
+        provider = config.get_mistral_provider()
+        if provider is None:
+            return None
+    parsed = urlsplit(provider.api_base)
+    if provider.name != DEFAULT_ADVISOR_MODEL.provider or not _is_public_mistral_api(
+        provider.api_base
+    ):
+        return None
+    if (
+        parsed.path.rstrip("/") != "/v1"
+        or parsed.query
+        or parsed.fragment
+        or parsed.username
+        or parsed.password
+    ):
+        return None
+    return DEFAULT_ADVISOR_MODEL, provider
 
 
 def is_fast_utility_model(
@@ -89,6 +148,8 @@ def is_fast_utility_model(
 
     False lets callers throttle background use.
     """
+    if feature is UtilityFeature.ADVISOR:
+        return False
     if feature is not None and config.get_utility_model(feature):
         return False
     model, _ = select_utility_model(config, feature=feature)
@@ -111,6 +172,13 @@ async def ensure_utility_models_probed(
     Asks with the connection's ``credentials`` when given.
     """
     if os.environ.get(_DISABLE_MODEL_PROBE_ENV_VAR) == "1":
+        return
+    # The advisor has a fixed default route and is opt-in; it never triggers
+    # the generic fast-model probe or changes session-open startup work.
+    features = tuple(
+        feature for feature in features if feature is not UtilityFeature.ADVISOR
+    )
+    if not features:
         return
     budget = PROBE_TIMEOUT_SECONDS if timeout_seconds is None else timeout_seconds
     try:
@@ -288,6 +356,8 @@ def _call_type(
             return "smart_approve"
         case UtilityFeature.PROMPT_SUGGESTION:
             return "follow_up"
+        case UtilityFeature.ADVISOR:
+            return "advisor_review"
 
 
 def _discovered_fast_model(

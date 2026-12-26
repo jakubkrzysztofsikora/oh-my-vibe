@@ -1045,9 +1045,11 @@ class VibeConfigSchema(ConfigSchema):  # noqa: PLR0904 - the effective config re
         default_factory=UtilityModelsConfig,
         description=(
             "Per-feature model for secondary completions (session titles, the"
-            " smart-approve classifier). Each value is a model alias from 'models'"
+            " smart-approve classifier, prompt suggestions, and the opt-in Skuba"
+            " advisor). Each value is a model alias from 'models'"
             f" or '{ACTIVE_MODEL_SELECTOR}' to use the session's active model."
-            " Unset leaves the feature on automatic selection."
+            " Unset leaves the feature on automatic selection; the advisor's"
+            " automatic route is its independent Mistral 5 Flash max-effort default."
         ),
     )
     auto_compact_threshold: Annotated[int | None, WithReplaceMerge()] = Field(
@@ -1301,8 +1303,9 @@ class VibeConfigSchema(ConfigSchema):  # noqa: PLR0904 - the effective config re
     disabled_skills: Annotated[list[str], WithConcatMerge()] = Field(
         default_factory=list,
         description=(
-            "A list of skill names/patterns to disable. Ignored if 'enabled_skills'"
-            " is set. Supports glob patterns and regex with 're:' prefix."
+            "A list of skill names/patterns to disable. Applied after"
+            " 'enabled_skills', so an explicit disable always wins."
+            " Supports glob patterns and regex with 're:' prefix."
         ),
     )
     enabled_plugins: Annotated[list[str], WithConcatMerge()] = Field(
@@ -1943,14 +1946,10 @@ class VibeConfigSchema(ConfigSchema):  # noqa: PLR0904 - the effective config re
             for alias, model in self.models.items()
             if self._matches_allowed(model)
         }
-        if self.origin_of("allowed_models") in ENFORCED_LAYERS:
-            # An administrator's policy must fail closed: an invalid policy must
-            # not allow a user-configured model to run.
-            return allowed
-        # A filter that matches nothing in a non-enforced config degrades to
-        # "allow all" rather than bricking model selection; the mismatch already
-        # surfaces as a warning.
-        return allowed or self.models
+        # Every allowlist is a security boundary. A typo must not silently
+        # re-enable every configured or built-in model, including outside an
+        # administrator-enforced layer.
+        return allowed
 
     def runnable_models(self) -> dict[str, ModelConfig]:
         """The available models the user's plan can run: those Vibe may pick on

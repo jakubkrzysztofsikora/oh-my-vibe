@@ -13,7 +13,9 @@ from typing import Literal, Protocol
 from vibe.app_server._prompt_queue._state import QueuedItem, QueueSnapshot
 from vibe.app_server.models import PublicHistoryEntry, PublicTurnQueue, TurnInputEntry
 
-type TurnStartSource = Literal["client", "scheduled_loop", "goal", "peer", "queue"]
+type TurnStartSource = Literal[
+    "client", "scheduled_loop", "goal", "peer", "queue", "advisor"
+]
 """Who starts a Turn. Every source but the queue's own is refused while
 prompts wait."""
 

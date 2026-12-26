@@ -1,5 +1,7 @@
 //! Pure helpers shared by Core modules.
 
+#[cfg(any(feature = "python-binding", test))]
+mod advisor_fingerprint;
 mod agent_message;
 mod escape_xml;
 mod json_len;
@@ -8,6 +10,8 @@ mod prompt_template;
 mod schema_errors;
 mod strings;
 
+#[cfg(feature = "python-binding")]
+pub(crate) use advisor_fingerprint::advisor_fingerprint;
 pub(crate) use agent_message::{
     AgentMessageContext, AgentMessageSettings, AgentResultError, AgentResultTermination,
     render_agent_message,

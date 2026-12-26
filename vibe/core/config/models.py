@@ -153,6 +153,7 @@ class UtilityFeature(StrEnum):
     TITLE = "title"
     SMART_APPROVE = "smart_approve"
     PROMPT_SUGGESTION = "prompt_suggestion"
+    ADVISOR = "advisor"
 
 
 # The ``[utility_models]`` value that selects the session's active model.
@@ -167,6 +168,7 @@ class UtilityModelsConfig(BaseModel):
     title: str = ""
     smart_approve: str = ""
     prompt_suggestion: str = ""
+    advisor: str = ""
 
     def alias_for(self, feature: UtilityFeature) -> str:
         match feature:
@@ -176,6 +178,8 @@ class UtilityModelsConfig(BaseModel):
                 return self.smart_approve.strip()
             case UtilityFeature.PROMPT_SUGGESTION:
                 return self.prompt_suggestion.strip()
+            case UtilityFeature.ADVISOR:
+                return self.advisor.strip()
 
     def configured(self) -> list[tuple[UtilityFeature, str]]:
         """Features with a non-empty override."""

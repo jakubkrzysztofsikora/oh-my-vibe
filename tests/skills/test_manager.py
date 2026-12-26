@@ -343,7 +343,7 @@ class TestSkillManagerFiltering:
         assert "skill-b" not in skills
         assert "skill-c" in skills
 
-    def test_enabled_skills_takes_precedence_over_disabled(
+    def test_disabled_skills_takes_precedence_over_enabled(
         self, skills_dir: Path
     ) -> None:
         create_skill(skills_dir, "skill-a", "Skill A")
@@ -352,13 +352,11 @@ class TestSkillManagerFiltering:
         config = build_test_vibe_config(
             skill_paths=[skills_dir],
             enabled_skills=["skill-a"],
-            disabled_skills=["skill-a"],  # Should be ignored
+            disabled_skills=["skill-a"],
         )
         manager = SkillManager(lambda: config)
 
-        skills = manager.available_skills
-        assert len(skills) == 1
-        assert "skill-a" in skills
+        assert manager.available_skills == {}
 
     def test_glob_pattern_matching(self, skills_dir: Path) -> None:
         create_skill(skills_dir, "search-code", "Search code")
@@ -684,7 +682,7 @@ class TestRegistrySkillDiscovery:
         assert skills["dup-cloud"].description == "cloud one"
 
     @pytest.mark.asyncio
-    async def test_a_pick_named_like_a_disabled_local_skill_still_loads(
+    async def test_a_pick_named_like_a_disabled_local_skill_is_also_disabled(
         self, skills_dir: Path
     ) -> None:
         create_skill(skills_dir, "dup", "local one")
@@ -701,7 +699,7 @@ class TestRegistrySkillDiscovery:
         ).available_skills
 
         assert "dup" not in skills
-        assert skills["dup-cloud"].description == "cloud one"
+        assert "dup-cloud" not in skills
 
     @pytest.mark.asyncio
     async def test_an_allowlist_naming_a_renamed_pick_still_loads_it(

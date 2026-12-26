@@ -431,18 +431,28 @@ alias = "vision"
 supports_images = true            # required
 
 # Optional: the model behind each background helper -- session titles, the
-# smart-approve classifier and Vibe Desktop's next-prompt suggestion. A value
-# is an alias from [[models]], or "active" for the session's own model (unless
-# a model is aliased "active"). Unset, a helper uses a small fast Mistral model
-# when the deployment serves one (checked when a session opens with the feature
-# on, or on the first suggestion, then cached) and the session's model
-# otherwise, which costs more per call. The next-prompt suggestion runs after
-# every turn, so it is skipped instead of falling back to the session's model.
+# smart-approve classifier, Vibe Desktop's next-prompt suggestion, and the
+# opt-in Skuba advisor. A value is an alias from [[models]], or "active" for
+# the session's own model (unless a model is aliased "active"). Unset, a helper
+# uses a small fast Mistral model when the deployment serves one (checked when
+# a session opens with the feature on, or on the first suggestion, then cached)
+# and the session's model otherwise, which costs more per call. The next-prompt
+# suggestion runs after every turn, so it is skipped instead of falling back to
+# the session's model. The advisor is different: it is off unless
+# VIBE_SKUBA_ADVISOR=1, and its unset default is the independent
+# mistral-5-0-flash route at max thinking, not the active/fast model.
 [utility_models]
 title = "local"
 smart_approve = "active"
 prompt_suggestion = "local"
+advisor = "local"  # optional; leave unset for mistral-5-0-flash at max
 ```
+
+The Skuba advisor's first slice is transcript-only: a bounded, redacted moving
+window and marked nit/concern/blocker notes through the existing session
+steering contracts. It does not yet provide workspace tools, RAG, Bielik
+Debunker/Disinfo/Laya calls, or Facebook fact-check replies. See
+`docs/reference/configuration.md` for its opt-in and delivery limitations.
 
 ### Tool Configuration
 

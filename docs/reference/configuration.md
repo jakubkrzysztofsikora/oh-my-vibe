@@ -152,7 +152,9 @@ the catalog lists no models and `enable_builtin_models` is on), then the first
 available model, each skipped when
 `allowed_models` excludes it. The
 invalid source value is left untouched and reported as a validation warning
-that names no cause.
+that names no cause. An `allowed_models` filter that matches no configured
+models produces an empty available set and model resolution fails; it never
+falls back to allowing every model, including for user or project layers.
 
 A model whose `provider` no layer defines is left out of the merged config the
 same way, with a log line naming the model and the provider, and applies again
@@ -226,6 +228,32 @@ servers are override-layer values. Forks and child sessions receive independent
 orchestrator copies. Child-only values, such as child session logging, are
 written to the copied override layer rather than persisted into the parent's
 TOML.
+
+## Opt-in Skuba advisor
+
+The Skuba transcript advisor is disabled by default. Set
+`VIBE_SKUBA_ADVISOR=1` when opening a root session to enable its separate
+reviewer; `VIBE_SKUBA_ADVISOR_REASONING=0` excludes reasoning entries. Its route
+is fixed to `mistral-5-0-flash` with `thinking = "max"` on the official
+`https://api.mistral.ai/v1` endpoint. `[utility_models].advisor` may name that
+exact alias, but cannot redirect the advisor to another model, provider, path,
+or origin; a mismatch makes the route unavailable rather than falling back to
+the primary model. This does not change the session's active model. Advisor
+completions carry the `advisor_review` telemetry call type and use the same
+local/target utility backend as the session.
+
+The advisor keeps a bounded moving window, redacts known environment, session,
+and keyring credentials plus common token shapes before the utility call,
+coalesces one review at a time, and returns marked `nit`/`concern`/`blocker`
+notes through existing context, steering, and injected-turn contracts. Only
+complete injected user batches count as advisor messages; assistant output
+cannot hide itself with the marker, and blockers are not suppressed as noise.
+It has no workspace tools or RAG. Fact-check MCP tools, citation checks, and
+Graph release belong to the backend, not to the advisor. Follower notifications
+are entry-boundary notifications, not a streamed delta feed; a turn-boundary
+history read supplements final reasoning where the direct projection does not
+provide it. Undeliverable notes remain pending, and a deliberate user stop
+suppresses automatic resumption.
 
 ## Settings Vibe does not use
 

@@ -255,21 +255,28 @@ class SkillManager:
 
     def _apply_filters(self, skills: dict[str, SkillInfo]) -> dict[str, SkillInfo]:
         """A renamed session pick is filtered under the name it was picked as."""
+        filtered = skills
         if self._config.enabled_skills:
-            return {
+            filtered = {
                 name: info
-                for name, info in skills.items()
+                for name, info in filtered.items()
                 if name_matches(
                     self._picked_as.get(name, name), self._config.enabled_skills
                 )
             }
         if self._config.disabled_skills:
-            return {
+            filtered = {
                 name: info
-                for name, info in skills.items()
-                if not name_matches(name, self._config.disabled_skills)
+                for name, info in filtered.items()
+                if not any(
+                    name_matches(candidate, self._config.disabled_skills)
+                    for candidate in dict.fromkeys((
+                        name,
+                        self._picked_as.get(name, name),
+                    ))
+                )
             }
-        return dict(skills)
+        return dict(filtered)
 
     def _compute_search_paths(
         self, config: VibeConfigSchema
@@ -321,8 +328,8 @@ class SkillManager:
 
     def _add_session_picks(self) -> None:
         """A pick of the skill a pin already loads under its name replaces that pin, so
-        the session runs the version it picked. A disabled skill still holds its name,
-        so the pick does not fall under the filter that disabled it.
+        the session runs the version it picked. Renamed picks remain subject to
+        skill filters under both their original and session names.
         """
         taken = set(self._discovered)
         for entry in self._session_pins:

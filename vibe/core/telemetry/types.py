@@ -48,7 +48,8 @@ class LaunchContext(BaseModel):
 # completions; ``follow_up`` marks the composer's next-prompt suggestion, the
 # same label the cloud suggestion uses so the data marts count both together;
 # ``model_probe`` marks fast-model availability probes sent at session open or
-# before prompt suggestions.
+# before prompt suggestions; ``advisor_review`` marks the opt-in Skuba advisor's
+# separate transcript-review completion.
 # All are utility calls that never answer a user prompt, so request-volume
 # metrics can exclude them from model-turn counting.
 TelemetryCallType = Literal[
@@ -59,6 +60,7 @@ TelemetryCallType = Literal[
     "worktree_title",
     "follow_up",
     "model_probe",
+    "advisor_review",
 ]
 
 

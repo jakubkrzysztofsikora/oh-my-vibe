@@ -298,6 +298,13 @@ fn encode_saved_versions(versions: crate::saved_versions::SavedVersions) -> (&'s
     }
 }
 
+/// Deterministic, domain-separated fingerprint for optional advisor material.
+/// Policy and execution stay in the app server; this only hashes canonical text.
+#[pyfunction]
+fn advisor_fingerprint(py: Python<'_>, components: Vec<String>) -> String {
+    py.detach(|| crate::core::advisor_fingerprint(&components))
+}
+
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<PyHarnessSession>()?;
     module.add(
@@ -316,6 +323,7 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(checkpoint_requires_newer_reader, module)?)?;
     module.add_function(wrap_pyfunction!(saved_versions_of_bytes, module)?)?;
     module.add_function(wrap_pyfunction!(saved_versions_in, module)?)?;
+    module.add_function(wrap_pyfunction!(advisor_fingerprint, module)?)?;
     module.add_function(wrap_pyfunction!(
         unmatched_permission_tool_patterns,
         module

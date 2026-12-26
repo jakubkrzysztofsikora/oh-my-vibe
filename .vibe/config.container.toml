@@ -1,0 +1,91 @@
+# Container template resolved by mod-my-page before each isolated app-server start.
+active_model = "debunker"
+allowed_models = ["{{SKUBA_VIBE_DEBUNKER_MODEL_NAME}}", "mistral-5-0-flash"]
+enable_model_catalog = false
+enable_builtin_models = false
+voice_mode_enabled = false
+narrator_enabled = false
+disabled_tools = ["web_search", "web_fetch"]
+disabled_skills = ["*"]
+
+[[providers]]
+name = "debunker"
+api_base = "{{SKUBA_VIBE_DEBUNKER_API_BASE}}"
+api_style = "openai"
+backend = "generic"
+api_key_env_var = ""
+
+[[providers]]
+name = "mistral"
+api_base = "https://api.mistral.ai/v1"
+backend = "mistral"
+api_key_env_var = "MISTRAL_API_KEY"
+
+[[models]]
+name = "{{SKUBA_VIBE_DEBUNKER_MODEL_NAME}}"
+provider = "debunker"
+alias = "debunker"
+max_context_length = 32768
+max_output_tokens = 4096
+auto_compact_threshold = 24000
+supports_images = false
+thinking = "off"
+temperature = 0.0
+
+[[models]]
+name = "mistral-5-0-flash"
+provider = "mistral"
+alias = "mistral-5-0-flash"
+max_output_tokens = 4096
+supports_images = false
+thinking = "max"
+temperature = 0.0
+
+[utility_models]
+title = "active"
+smart_approve = "active"
+prompt_suggestion = "active"
+advisor = "mistral-5-0-flash"
+
+[session_logging]
+save_dir = "{{SKUBA_VIBE_HOME}}/sessions"
+session_prefix = "session"
+enabled = true
+
+[tools.web_search]
+permission = "never"
+
+[tools.web_fetch]
+permission = "never"
+
+[tools.skuba-factcheck_skuba_disinfo_triage]
+permission = "always"
+
+[tools.skuba-factcheck_skuba_laya_triage]
+permission = "always"
+
+[tools.skuba-factcheck_skuba_debunker_draft]
+permission = "always"
+
+[tools.skuba-factcheck_skuba_claim_lookup]
+permission = "always"
+
+[tools.skuba-factcheck_skuba_nli_entailment]
+permission = "always"
+
+[tools.skuba-factcheck_skuba_web_search]
+permission = "always"
+
+[tools.skuba-factcheck_skuba_http_fetch]
+permission = "always"
+
+[tools.skuba-factcheck_skuba_media_forensics]
+permission = "always"
+
+[[mcp_servers]]
+name = "skuba-factcheck"
+transport = "stdio"
+command = "{{SKUBA_VIBE_ROOT}}/.venv/bin/python"
+args = ["-m", "vibe.app_server.skuba_factcheck"]
+cwd = "{{SKUBA_VIBE_ROOT}}"
+env = { SKUBA_FACTCHECK_MCP = "1" }
