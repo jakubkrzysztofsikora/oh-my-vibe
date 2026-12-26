@@ -34,7 +34,7 @@ Extend this Oh My Vibe fork with the useful capabilities of Oh My Pi while prese
 - [ ] S25 — hashline edits. Foundation: `hashline.py` module (content-hash anchored edits, stale anchor rejection, atomic all-or-nothing application). Tool registration and TUI integration remain.
 - [ ] S26 — Prewalk. Foundation: `prewalk.py` module (plan→fast model handoff at first edit, todo-gated, once per task). TUI command and app-server integration remain.
 - [ ] S27 — composer predictions. Full stack: config flag, ghost text rendering, Alt+/ accept keybinding, ModelPredictionProvider. Model endpoint wiring remains.
-- [ ] S28 — provider registry. `providers.py` lists 42 known providers (28 frontier API, 3 subscription OAuth, 11 local OpenAI-compatible) with 9 model roles and a default role→model mapping. Venice is wired end to end: `DEFAULT_PROVIDERS` carries it, `DEFAULT_MODELS` carries seven aliases whose IDs were checked against the live catalogue, and a live completion round-trip returned 200. App-server integration for the remaining registry entries and the `enabled_providers` setting remains.
+- [ ] S28 — provider registry. `providers.py` lists 42 known providers (28 frontier API, 3 subscription OAuth, 11 local OpenAI-compatible) with 9 model roles and a default role→model mapping. App-server integration for the registry entries and the `enabled_providers` setting remains.
 - [ ] S29 — moshi voice backend. Foundation: `moshi_backend.py` module (full-duplex speech-to-speech, MoshiSession, MoshiVoiceBackend). WebSocket connection and TTS factory wiring remain.
 - [ ] S30 — herdr integration. Done: plugin updated for omv rename (AGENT=omv, resume commands use omv).
 
