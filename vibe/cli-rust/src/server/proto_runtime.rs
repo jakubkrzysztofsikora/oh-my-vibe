@@ -101,6 +101,9 @@ pub struct ConfigView {
     /// Absent on an older server: diff additions stay green, per ADR 0014.
     #[serde(default)]
     pub colorblind_mode: bool,
+    /// S27 composer predictions; default off on older servers, per ADR 0014.
+    #[serde(default)]
+    pub composer_predictions_enabled: bool,
     /// Absent on an older server: no named model roles, per ADR 0014.
     #[serde(default)]
     pub model_roles: std::collections::HashMap<String, String>,

@@ -132,6 +132,16 @@ fn enters_rail(app: &App, key: &KeyEvent) -> bool {
 
 /// Handle application-level bindings before a modal consumes local keys.
 pub fn handle_priority_key(app: &mut App, client: &Arc<Client>, key: KeyEvent) -> Option<bool> {
+    // S27: Alt+/ accepts the ghost text prediction into the composer.
+    if key.modifiers.contains(KeyModifiers::ALT) && key.code == KeyCode::Char('/') {
+        if let Some(ghost) = app.ghost_text.take() {
+            if !ghost.is_empty() {
+                app.chat_input.input.insert_str(app.chat_input.cursor, &ghost);
+                app.chat_input.cursor += ghost.len();
+            }
+            return Some(false);
+        }
+    }
     // Where Tab moves through something, Shift+Tab moves back through it instead;
     // the Sessions page takes Shift+Tab itself.
     if key.code == KeyCode::BackTab

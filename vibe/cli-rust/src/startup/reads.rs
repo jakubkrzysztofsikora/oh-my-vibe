@@ -126,6 +126,11 @@ pub fn read_colorblind_mode(result: &Value) -> bool {
     config(result).colorblind_mode
 }
 
+/// Whether composer predictions are enabled (config `composer_predictions_enabled`).
+pub fn read_composer_predictions_enabled(result: &Value) -> bool {
+    config(result).composer_predictions_enabled
+}
+
 /// The symbol preset for UI glyphs (config `symbol_preset`).
 pub fn read_symbol_preset(result: &Value) -> String {
     config(result).symbol_preset.clone()

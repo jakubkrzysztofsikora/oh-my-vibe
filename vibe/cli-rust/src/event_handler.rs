@@ -217,6 +217,8 @@ fn apply_ready(
     crate::ui::theme::set_colorblind_mode(startup::read_colorblind_mode(&runtime));
     crate::ui::symbols::set_preset(&startup::read_symbol_preset(&runtime));
     app.session.model_roles = startup::read_model_roles(&runtime);
+    app.session.composer_predictions_enabled =
+        startup::read_composer_predictions_enabled(&runtime);
     // S24: spawn the reasoning-core sidecar when enabled; drop the old one on reconfigure.
     if startup::read_reasoning_core_enabled(&runtime) {
         let port = startup::read_reasoning_core_sidecar_port(&runtime);
@@ -415,6 +417,8 @@ pub fn apply_runtime_value(app: &mut App, runtime: &Value) {
     crate::ui::theme::set_colorblind_mode(startup::read_colorblind_mode(runtime));
     crate::ui::symbols::set_preset(&startup::read_symbol_preset(runtime));
     app.session.model_roles = startup::read_model_roles(runtime);
+    app.session.composer_predictions_enabled =
+        startup::read_composer_predictions_enabled(runtime);
     if startup::read_reasoning_core_enabled(runtime) {
         let port = startup::read_reasoning_core_sidecar_port(runtime);
         let size = startup::read_reasoning_core_mamba_size(runtime);

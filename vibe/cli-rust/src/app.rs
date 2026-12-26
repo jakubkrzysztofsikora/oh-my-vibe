@@ -232,6 +232,8 @@ pub struct Session {
     pub git_segment: Option<String>,
     /// Named model roles mapping role names to model aliases (S6).
     pub model_roles: std::collections::HashMap<String, String>,
+    /// Whether composer predictions are enabled (S27).
+    pub composer_predictions_enabled: bool,
     /// Whether advisor mode is on: a second model reviews each turn (S10).
     pub advisor_enabled: bool,
     /// The folder the last `cwd::follow` left, for `/cd -`.
@@ -1031,6 +1033,8 @@ pub struct App {
     pub program_resume: crate::program_resume::ProgramResume,
     pub terminal_cwd: crate::terminal_cwd::TerminalCwd,
     pub chat_input: ChatInput,
+    /// Ghost text suggestion shown after the input (S27 composer predictions).
+    pub ghost_text: Option<String>,
     pub vim: crate::vim::Vim,
     pub session: Session,
     /// The reasoning-core sidecar process, when enabled (S24).

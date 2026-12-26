@@ -136,6 +136,8 @@ class ConfigView(ProtocolModel):
     collapse_turn_details: bool = False
     # Keep diff additions green when reading an older app-server response (ADR 0014).
     colorblind_mode: bool = False
+    # Composer predictions (S27); default off on older servers (ADR 0014).
+    composer_predictions_enabled: bool = False
     # Named model roles mapping to model aliases; empty on older servers (ADR 0014).
     model_roles: dict[str, str] = Field(default_factory=dict)
     # S7-S22 feature flags; all default off on older servers (ADR 0014).

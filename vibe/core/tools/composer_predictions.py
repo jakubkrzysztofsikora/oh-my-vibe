@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Protocol
+from typing import Callable, Protocol
 
 
 class PredictionTrigger(Enum):
@@ -174,3 +174,105 @@ def format_ghost_text(prediction: Prediction, current_draft: str) -> str:
     if prediction.text.startswith(current_draft):
         return prediction.text[len(current_draft):]
     return prediction.text
+
+
+class ModelPredictionProvider:
+    """Prediction provider that calls a model via a callable.
+
+    The app server wires the ``model_caller`` callable to its model
+    infrastructure. The callable receives a system prompt and user message,
+    and returns the model's text response.
+
+    This keeps the prediction logic testable without a live model.
+    """
+
+    def __init__(
+        self,
+        model_caller: Callable[[str, str], str] | None = None,
+    ) -> None:
+        self._model_caller = model_caller
+
+    def _call_model(self, system: str, user: str) -> str:
+        if self._model_caller is None:
+            return ""
+        try:
+            return self._model_caller(system, user)
+        except Exception:
+            return ""
+
+    def predict_next_prompt(
+        self,
+        conversation_context: str,
+        max_suggestions: int,
+    ) -> list[Prediction]:
+        system = (
+            "You predict the most logical next instruction a user would type "
+            "after an AI coding agent finishes a turn. Return up to "
+            f"{max_suggestions} short suggestions, one per line. "
+            "Each suggestion should be a concise imperative instruction. "
+            "No numbering, no bullets, no explanations."
+        )
+        user = f"Conversation so far:\n{conversation_context}\n\nNext instructions:"
+        response = self._call_model(system, user)
+        return self._parse_suggestions(response, PredictionTrigger.TURN_SETTLED)
+
+    def predict_replies(
+        self,
+        agent_message: str,
+        conversation_context: str,
+        max_suggestions: int,
+    ) -> list[Prediction]:
+        system = (
+            "The AI agent just asked the user something. Predict up to "
+            f"{max_suggestions} likely short replies the user would give. "
+            "Return one reply per line. No numbering, no bullets."
+        )
+        user = (
+            f"Agent message:\n{agent_message}\n\n"
+            f"Conversation:\n{conversation_context}\n\nLikely replies:"
+        )
+        response = self._call_model(system, user)
+        return self._parse_suggestions(
+            response, PredictionTrigger.QUESTION_ASKED, requires_input=True
+        )
+
+    def predict_completion(
+        self,
+        current_draft: str,
+        conversation_context: str,
+    ) -> str:
+        system = (
+            "Complete the user's partially-typed message. Return ONLY the "
+            "completion text (the rest of the message after the draft). "
+            "No quotes, no explanations."
+        )
+        user = (
+            f"Conversation:\n{conversation_context}\n\n"
+            f"Draft so far: {current_draft}\n\nCompletion:"
+        )
+        return self._call_model(system, user).strip()
+
+    def _parse_suggestions(
+        self,
+        response: str,
+        trigger: PredictionTrigger,
+        requires_input: bool = False,
+    ) -> list[Prediction]:
+        """Parse model output into Prediction objects."""
+        suggestions: list[Prediction] = []
+        for line in response.strip().splitlines():
+            line = line.strip()
+            # Strip common bullet/numbering prefixes.
+            for prefix in ("- ", "* ", "1. ", "2. ", "3. ", "4. ", "5. "):
+                if line.startswith(prefix):
+                    line = line[len(prefix):]
+                    break
+            if line:
+                suggestions.append(
+                    Prediction(
+                        text=line,
+                        trigger=trigger,
+                        requires_input=requires_input,
+                    )
+                )
+        return suggestions

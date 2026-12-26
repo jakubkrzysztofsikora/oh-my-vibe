@@ -143,6 +143,7 @@ def project_config_view(
         enable_user_hints=config.enable_user_hints,
         collapse_turn_details=config.collapse_turn_details,
         colorblind_mode=config.colorblind_mode,
+        composer_predictions_enabled=config.composer_predictions_enabled,
         model_roles=config.model_roles,
         lsp_enabled=config.lsp_enabled,
         dap_enabled=config.dap_enabled,

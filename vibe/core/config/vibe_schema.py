@@ -1654,6 +1654,14 @@ class VibeConfigSchema(ConfigSchema):  # noqa: PLR0904 - the effective config re
             "accessibility."
         ),
     )
+    composer_predictions_enabled: Annotated[bool, WithReplaceMerge()] = Field(
+        default=False,
+        description=(
+            "Show AI-powered suggestions for the next prompt after each turn "
+            "and likely replies when the agent asks a question. Sends "
+            "conversation context to a model, adding to usage."
+        ),
+    )
     enable_file_autocomplete: Annotated[bool, WithReplaceMerge()] = Field(
         default=True,
         description=(

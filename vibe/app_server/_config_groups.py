@@ -53,6 +53,7 @@ SETTING_GROUPS: tuple[tuple[str, str, frozenset[str]], ...] = (
             "enable_user_hints",
             "collapse_turn_details",
             "colorblind_mode",
+            "composer_predictions_enabled",
             "model_roles",
             "lsp_enabled",
             "dap_enabled",

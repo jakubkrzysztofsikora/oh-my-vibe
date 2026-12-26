@@ -134,7 +134,7 @@ fn draw_box(app: &App, f: &mut Frame, area: Rect, title: Line<'static>) -> Optio
         .unwrap_or_else(|| layout.scroll(content_h))
         .min(max_scroll);
     // Only the rows in view are styled: a long draft costs no more than a short one.
-    let lines: Vec<Line> = layout
+    let mut lines: Vec<Line> = layout
         .rows()
         .skip(scroll as usize)
         .take(content_h)
@@ -163,6 +163,18 @@ fn draw_box(app: &App, f: &mut Frame, area: Rect, title: Line<'static>) -> Optio
             render_body_line(gutter, row, line_sel, caret_col, &styles, row_hint)
         })
         .collect();
+
+    // S27: append ghost text prediction as a muted span on the last visible line.
+    if let Some(ghost) = &app.ghost_text {
+        if !ghost.is_empty() && body.is_empty() && owns_keys {
+            if let Some(last) = lines.last_mut() {
+                last.spans.push(Span::styled(
+                    ghost.clone(),
+                    theme::placeholder_style(),
+                ));
+            }
+        }
+    }
     let cursor_line_bg = theme::input_cursor_line_bg();
     let cursor_row = layout.caret_row();
     let caret_y = (cursor_row >= scroll as usize && cursor_row < scroll as usize + content_h)
