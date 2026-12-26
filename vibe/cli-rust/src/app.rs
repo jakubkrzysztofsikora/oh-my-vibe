@@ -228,6 +228,8 @@ pub struct Session {
     pub status: Status,
     /// Working directory resolved once at startup; sent on `session/start` and shown in the footer.
     pub cwd: Option<String>,
+    /// Git branch and dirty marker for the cwd, shown in the footer (e.g. `main *`).
+    pub git_segment: Option<String>,
     /// The folder the last `cwd::follow` left, for `/cd -`.
     pub previous_cwd: Option<String>,
     /// How the `!` shell reads quotes, from `initialize`; `None` from an older server.

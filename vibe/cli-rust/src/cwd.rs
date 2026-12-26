@@ -111,6 +111,7 @@ pub fn follow(app: &mut App, cwd: String) {
     }
     let reason = dangerous_reason(&cwd);
     reroot_index(app, &cwd, too_broad(Path::new(&cwd)));
+    app.session.git_segment = git_segment(&cwd);
     if let Some(reason) =
         reason.filter(|_| app.session.startup_config.show_dangerous_directory_warning)
     {
@@ -118,6 +119,30 @@ pub fn follow(app: &mut App, cwd: String) {
         let id = crate::commands::submission::new_message_id();
         local::add_warning(&mut app.view.transcript, &id, &text);
     }
+}
+
+/// The git branch and dirty marker for `cwd`, e.g. `main` or `feature/x *`; `None` outside a repo.
+fn git_segment(cwd: &str) -> Option<String> {
+    let branch = std::process::Command::new("git")
+        .args(["rev-parse", "--abbrev-ref", "HEAD"])
+        .current_dir(cwd)
+        .output()
+        .ok()
+        .filter(|o| o.status.success())?
+        .stdout;
+    let branch = String::from_utf8_lossy(&branch).trim().to_owned();
+    if branch.is_empty() || branch == "HEAD" {
+        return None;
+    }
+    let dirty = std::process::Command::new("git")
+        .args(["status", "--porcelain"])
+        .current_dir(cwd)
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| !o.stdout.is_empty())
+        .unwrap_or(false);
+    Some(if dirty { format!("{branch} *") } else { branch })
 }
 
 /// Restart a running (or held) index at `cwd`; otherwise only park it there. A folder
