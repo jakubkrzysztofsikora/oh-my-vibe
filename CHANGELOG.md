@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The utility-model gate (`_chosen_or_fast`) checked the prompt-suggestion override for every feature, so an `[utility_models] advisor` override alone never enabled a review; it now takes the feature it is gating
+- The advisor now survives real providers: few-shot format examples in its prompt, a reply that ignores the requested format is kept as one capped `concern` note instead of being dropped, and reasoning models get a 1024-token budget (220 tokens left some models with no visible text at all)
+- Composer predictions no longer time out on slower providers (the budget covers the probe plus two concurrent completions) and a blank sample no longer discards the other sample's suggestion; a sample that answers NONE still vetoes
 
 ## [3.4.2] - 2026-12-26
 

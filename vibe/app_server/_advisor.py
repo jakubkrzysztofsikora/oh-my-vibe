@@ -22,7 +22,7 @@ from vibe.app_server._prompt_suggestions import (
 from vibe.app_server._utility_call_context import UtilityCallContext
 from vibe.app_server.models import PublicHistoryEntry
 from vibe.app_server.protocol import AdvisorNote
-from vibe.core.config import UtilityFeature
+from vibe.core.config import ModelConfig, UtilityFeature
 from vibe.core.llm.utility_completion import (
     ensure_utility_models_probed,
     run_utility_completion,
@@ -41,14 +41,28 @@ SYSTEM_PROMPT = (
     "should be checked before proceeding, BLOCKER: for wrong or dangerous "
     "claims that must stop the work. Reply with exactly NONE when the turn "
     "was correct, verified and complete. Never praise, never summarize, never "
-    "invent issues. At most 3 notes, each under 25 words."
+    "invent issues. At most 3 notes, each under 25 words.\n\n"
+    "Examples of valid replies:\n"
+    "NIT: consider renaming x to count\n"
+    "CONCERN: the agent said the tests pass but ran none\n"
+    "BLOCKER: the agent deleted files without confirmation\n"
+    "NONE"
 )
 
 MAX_NOTES = 3
 TOTAL_TIMEOUT_SECONDS = 20.0
 MAX_TOKENS = 220
+MAX_TOKENS_WITH_REASONING = 1024
 
 _NOTE_RE = re.compile(r"^\s*(nit|concern|blocker)\s*[:：-]\s*(.+?)\s*$", re.IGNORECASE)
+_NONE_RE = re.compile(
+    r"^\s*(none|no notes|no issues|nothing to (flag|report)|n/?a)\b[.!]?\s*$",
+    re.IGNORECASE,
+)
+_EMPTY_NOTE_RE = re.compile(r"^\s*(nit|concern|blocker)\s*[:：-]\s*$", re.IGNORECASE)
+# A reply that ignores the requested format is still a review; cap it so one
+# rambling answer cannot flood the transcript.
+MAX_FALLBACK_CHARS = 280
 
 _SEVERITIES: dict[str, Literal["nit", "concern", "blocker"]] = {
     "nit": "nit",
@@ -58,7 +72,12 @@ _SEVERITIES: dict[str, Literal["nit", "concern", "blocker"]] = {
 
 
 def parse_notes(text: str | None) -> list[AdvisorNote]:
-    """Parse the advisor's reply into notes; NONE or junk means no notes."""
+    """Parse the advisor's reply into notes.
+
+    A reply that follows the format yields its severity notes. A reply that
+    ignores the format is kept as one ``concern`` note so the review stays
+    visible, unless it clearly says there is nothing to flag.
+    """
     if not text:
         return []
     notes: list[AdvisorNote] = []
@@ -74,7 +93,17 @@ def parse_notes(text: str | None) -> list[AdvisorNote]:
         )
         if len(notes) >= MAX_NOTES:
             break
-    return notes
+    if notes:
+        return notes
+    stripped = " ".join(text.split())
+    if not stripped or _NONE_RE.match(stripped) or _EMPTY_NOTE_RE.match(stripped):
+        return []
+    return [AdvisorNote(severity="concern", text=stripped[:MAX_FALLBACK_CHARS])]
+
+
+def _max_tokens_for(model: ModelConfig) -> int:
+    """A reasoning model spends tokens on thinking before any visible text."""
+    return MAX_TOKENS if "off" in model.thinking_levels else MAX_TOKENS_WITH_REASONING
 
 
 class AdvisorReviewer:
@@ -113,11 +142,12 @@ class AdvisorReviewer:
                     context.config, model, feature=UtilityFeature.ADVISOR
                 ):
                     return []
+                thinking_off = "off" in model.thinking_levels
                 text = await run_utility_completion(
                     config=context.config,
                     system_prompt=SYSTEM_PROMPT,
                     user_content=suggestion_request(suggestion_input),
-                    max_tokens=MAX_TOKENS,
+                    max_tokens=_max_tokens_for(model),
                     request_timeout_seconds=TOTAL_TIMEOUT_SECONDS,
                     retry_budget_seconds=0,
                     feature=UtilityFeature.ADVISOR,
@@ -127,6 +157,7 @@ class AdvisorReviewer:
                     telemetry=context.telemetry,
                     credentials=context.credentials,
                     fixed_model=(model, provider),
+                    thinking="off" if thinking_off else None,
                     http_transport_pool=context.http_transport_pool,
                     completion_backend=context.completion_backend,
                 )

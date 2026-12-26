@@ -36,12 +36,17 @@ pub fn request(app: &mut App, client: &Arc<Client>) {
     };
     let client = client.clone();
     crate::work::spawn(async move {
-        let notes = client
+        let result = client
             .request(
                 method::SESSION_ADVISOR_REVIEW,
                 json!({"sessionId": session_id}),
             )
-            .await
+            .await;
+        match &result {
+            Ok(value) => tracing::debug!(%value, "advisor review response"),
+            Err(err) => tracing::debug!(%err, "advisor review request failed"),
+        }
+        let notes = result
             .ok()
             .and_then(|value| value.get("notes").cloned())
             .and_then(|notes| serde_json::from_value::<Vec<AdvisorNote>>(notes).ok())

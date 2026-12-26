@@ -8,9 +8,13 @@ from mistralai_vibe_local_harness.protocol import RustTextContentBlock
 from tests.conftest import build_test_vibe_config
 from tests.stubs.fake_utility_completion import FakeUtilityCompletion
 from vibe.app_server._advisor import (
+    MAX_FALLBACK_CHARS,
     MAX_NOTES,
+    MAX_TOKENS,
+    MAX_TOKENS_WITH_REASONING,
     SYSTEM_PROMPT,
     AdvisorReviewer,
+    _max_tokens_for,
     parse_notes,
 )
 from vibe.app_server._utility_call_context import UtilityCallContext
@@ -102,7 +106,21 @@ def _system_text(request: object) -> str:
         ("", []),
         ("NONE", []),
         ("none", []),
-        ("Looks good to me.", []),
+        ("No issues", []),
+        ("Nothing to flag.", []),
+        ("N/A", []),
+        (
+            "Looks good to me.",
+            [AdvisorNote(severity="concern", text="Looks good to me.")],
+        ),
+        (
+            "Fine, run it and confirm it prints 42.",
+            [
+                AdvisorNote(
+                    severity="concern", text="Fine, run it and confirm it prints 42."
+                )
+            ],
+        ),
         (
             "NIT: rename the variable",
             [AdvisorNote(severity="nit", text="rename the variable")],
@@ -122,7 +140,6 @@ def _system_text(request: object) -> str:
         ("NIT - dash separator", [AdvisorNote(severity="nit", text="dash separator")]),
         ("NIT:", []),
         ("  BLOCKER:   spaced   ", [AdvisorNote(severity="blocker", text="spaced")]),
-        ("concerning the tests", []),
     ],
 )
 def test_parse_notes(text: str | None, expected: list[AdvisorNote]) -> None:
@@ -139,6 +156,27 @@ def test_parse_notes_skips_junk_lines() -> None:
         ("nit", "one"),
         ("concern", "two"),
     ]
+
+
+def test_a_format_ignoring_reply_becomes_one_capped_concern() -> None:
+    # Do
+    notes = parse_notes("First line of feedback\nsecond line " + "x" * 400)
+
+    # Assert
+    assert len(notes) == 1
+    assert notes[0].severity == "concern"
+    assert notes[0].text.startswith("First line of feedback second line")
+    assert len(notes[0].text) == MAX_FALLBACK_CHARS
+
+
+def test_a_reasoning_model_gets_a_larger_token_budget() -> None:
+    # Do / Assert
+    assert _max_tokens_for(
+        ModelConfig(name="m", provider="p", thinking_levels=["low", "high"])
+    ) == MAX_TOKENS_WITH_REASONING
+    assert _max_tokens_for(
+        ModelConfig(name="m", provider="p", thinking_levels=["off"])
+    ) == MAX_TOKENS
 
 
 def test_parse_notes_caps_the_review_at_three_notes() -> None:
@@ -177,6 +215,24 @@ async def test_an_advisor_override_enables_the_review_without_a_fast_model(
     assert request.metadata is not None
     assert request.metadata["call_type"] == "secondary_call"
     assert request.metadata["session_id"] == "s1"
+
+
+@pytest.mark.asyncio
+async def test_a_reply_that_ignores_the_format_still_reaches_the_user(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Prepare
+    FakeUtilityCompletion("Fine, run it and confirm it prints 42.").install(monkeypatch)
+
+    # Do
+    notes = await _reviewer(_config({"advisor": "active"})).review(
+        [_user("change it"), _assistant("Changed.")], from_session_start=True
+    )
+
+    # Assert
+    assert [(note.severity, note.text) for note in notes] == [
+        ("concern", "Fine, run it and confirm it prints 42.")
+    ]
 
 
 @pytest.mark.asyncio

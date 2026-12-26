@@ -541,6 +541,9 @@ def test_answers_agree(first: str, second: str | None, expected: bool) -> None:
         (("Run the tests", "Rename the module"), None),
         (("Run the tests", "NONE"), None),
         (("NONE", "Run the tests"), None),
+        (("", "Run the tests"), "Run the tests"),
+        (("Run the tests", ""), "Run the tests"),
+        (("", ""), None),
     ],
 )
 async def test_suggest_shows_an_answer_only_when_the_second_agrees(

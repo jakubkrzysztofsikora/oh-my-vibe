@@ -56,7 +56,9 @@ MAX_USER_MESSAGE_CHARS = 1000
 MAX_REPLY_CHARS = 3000
 MAX_SUGGESTION_WORDS = 12
 MAX_SUGGESTION_CHARS = 160
-TOTAL_TIMEOUT_SECONDS = 10.0
+# The budget covers the probe plus two concurrent completions; slower
+# providers need more than a few seconds for both answers to land.
+TOTAL_TIMEOUT_SECONDS = 25.0
 MAX_TOKENS = 60
 # A model that cannot turn reasoning off spends output tokens on it first.
 MAX_TOKENS_WITH_REASONING = 1024
@@ -135,12 +137,7 @@ class PromptSuggester:
         except Exception:
             logger.warning("Prompt suggestion failed", exc_info=True)
             return None
-        suggestion = clean_suggestion(first)
-        if suggestion is None or not answers_agree(
-            suggestion, clean_suggestion(second)
-        ):
-            return None
-        return suggestion
+        return _pick_suggestion(first, second)
 
     async def _answers(
         self, suggestion_input: SuggestionInput
@@ -226,6 +223,32 @@ def suggestion_request(suggestion_input: SuggestionInput) -> str:
         f"<agent_last_reply>\n{suggestion_input.last_reply}\n</agent_last_reply>\n\n"
         "Predict the user's next message, or reply NONE."
     )
+
+
+def _blank(content: str | None) -> bool:
+    return not content or not content.strip()
+
+
+def _pick_suggestion(first: str | None, second: str | None) -> str | None:
+    """The suggestion to show from two independent samples.
+
+    A blank sample casts no vote: one provider hiccup must not discard the
+    other sample's answer. A sample that answered NONE or was filtered still
+    vetoes, and two answers that disagree yield nothing.
+    """
+    first_clean = clean_suggestion(first)
+    second_clean = clean_suggestion(second)
+    if _blank(first) and _blank(second):
+        return None
+    suggestion = first_clean or second_clean
+    if suggestion is None:
+        return None
+    if not _blank(first) and not _blank(second):
+        if first_clean is None or second_clean is None:
+            return None
+        if not answers_agree(first_clean, second_clean):
+            return None
+    return suggestion
 
 
 def clean_suggestion(content: str | None) -> str | None:

@@ -28,14 +28,17 @@ pub fn request(app: &mut App, client: &Arc<Client>) {
     };
     let client = client.clone();
     crate::work::spawn(async move {
-        let text = client
+        let result = client
             .request(
                 method::SESSION_SUGGEST_PROMPT,
                 json!({"sessionId": session_id}),
             )
-            .await
-            .ok()
-            .and_then(|value| suggested(&value));
+            .await;
+        match &result {
+            Ok(value) => tracing::debug!(%value, "suggestPrompt response"),
+            Err(err) => tracing::debug!(%err, "suggestPrompt request failed"),
+        }
+        let text = result.ok().and_then(|value| suggested(&value));
         let _ = tx.try_send(CommandEvent::Prediction(text));
     });
 }
