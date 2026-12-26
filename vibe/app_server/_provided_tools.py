@@ -229,6 +229,13 @@ from vibe.app_server.web_tools import (
     web_search_tool_description,
 )
 from vibe.core.loop import LoopError
+from vibe.core.tools.builtins.memory import (
+    Memory,
+    MemoryArgs,
+    MemoryConfig,
+    MemoryResult,
+    run_memory,
+)
 from vibe.core.tools.builtins.todo import (
     Todo,
     TodoArgs,
@@ -255,11 +262,13 @@ USER_QUESTION = f"{USER_QUESTION_GROUP}.ask_user_question"
 """The tool that asks the user a question, which a client answers."""
 
 TODO_TOOL_NAME = "todo"
+MEMORY_TOOL_NAME = "memory"
 
 # Routes the Runtime gates by, mapped to the names Vibe configures the tools under,
 # so the permission resolver reads `[tools.todo]` for `vibe.todo`.
 VIBE_PROVIDED_TOOL_NAMES = {
     f"{VIBE_TOOL_GROUP}.{TODO_TOOL_NAME}": TODO_TOOL_NAME,
+    f"{VIBE_TOOL_GROUP}.{MEMORY_TOOL_NAME}": MEMORY_TOOL_NAME,
     f"{VIBE_TOOL_GROUP}.{CRON_TOOL_NAME}": CRON_TOOL_NAME,
     f"{VIBE_TOOL_GROUP}.{START_SESSION_TOOL_NAME}": START_SESSION_TOOL_NAME,
     f"{VIBE_TOOL_GROUP}.{LIST_SESSIONS_TOOL_NAME}": LIST_SESSIONS_TOOL_NAME,
@@ -300,6 +309,7 @@ VIBE_PROVIDED_TOOL_NAMES = {
 # Scratchpad writes only inside the session's own storage and is pinned allowed.
 VIBE_PROVIDED_TOOL_MODES: dict[str, ToolApprovalMode] = {
     TODO_TOOL_NAME: "ask",
+    MEMORY_TOOL_NAME: "allow",
     CRON_TOOL_NAME: "ask",
     WEB_SEARCH_TOOL_NAME: "ask",
     LIST_SESSIONS_TOOL_NAME: "ask",
@@ -374,6 +384,16 @@ def vibe_tool_groups(  # noqa: PLR0913 - independent optional client capabilitie
                 output_schema=TodoResult.model_json_schema(),
                 # Programmatic too: a `run_typescript` program is one tool call, so a
                 # direct-only tool leaves the list frozen until the program returns.
+                exposure="direct_and_programmatic",
+            )
+        )
+    if MEMORY_TOOL_NAME in available_tools:
+        tools.append(
+            RustProvidedToolDefinition(
+                name=MEMORY_TOOL_NAME,
+                description=Memory.get_full_description(),
+                input_schema=MemoryArgs.model_json_schema(),
+                output_schema=MemoryResult.model_json_schema(),
                 exposure="direct_and_programmatic",
             )
         )
@@ -1087,6 +1107,10 @@ async def _run(
 ) -> BaseModel:
     if call.tool == TODO_TOOL_NAME:
         return _run_todo(call.arguments, todos, max_todos=max_todos)
+    if call.tool == MEMORY_TOOL_NAME:
+        args = MemoryArgs.model_validate(call.arguments)
+        max_memories = resolved_max_memories(None)
+        return await asyncio.to_thread(run_memory, args, cwd=directory, max_memories=max_memories)
     if call.tool == SCRATCHPAD_TOOL_NAME:
         args = ScratchpadArgs.model_validate(call.arguments)
         return await asyncio.to_thread(run_scratchpad, args, directory=directory)
@@ -1219,6 +1243,14 @@ def resolved_max_todos(overrides: Mapping[str, Any] | None) -> int:
         return TodoConfig().max_todos
 
 
+def resolved_max_memories(overrides: Mapping[str, Any] | None) -> int:
+    """``[tools.memory].max_memories``, validated by the tool's config model."""
+    try:
+        return MemoryConfig.model_validate(dict(overrides or {})).max_memories
+    except ValidationError:
+        return MemoryConfig().max_memories
+
+
 def _succeeded(result: BaseModel) -> ToolSucceeded:
     # Snake case, like the arguments the model passes back.
     payload = result.model_dump(mode="json", by_alias=False)
@@ -1247,6 +1279,7 @@ def _failed(error: Exception) -> ToolFailed:
 __all__ = [
     "LEGACY_WEB_SEARCH_ROUTE_NAME",
     "LEGACY_WEB_SEARCH_TOOL_NAME",
+    "MEMORY_TOOL_NAME",
     "TODO_TOOL_NAME",
     "USER_QUESTION",
     "USER_QUESTION_GROUP",
@@ -1259,6 +1292,7 @@ __all__ = [
     "effective_web_search_permission",
     "has_explicit_web_search_config",
     "has_explicit_web_search_permission",
+    "resolved_max_memories",
     "resolved_max_todos",
     "resolved_web_fetch_config",
     "vibe_tool_groups",

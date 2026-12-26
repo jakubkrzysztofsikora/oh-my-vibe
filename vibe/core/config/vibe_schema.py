@@ -1246,12 +1246,12 @@ class VibeConfigSchema(ConfigSchema):  # noqa: PLR0904 - the effective config re
         ),
     )
     default_approval_policy: Annotated[str, WithReplaceMerge()] = Field(
-        default=ApprovalPolicyName.ACCEPT_EDITS,
+        default=ApprovalPolicyName.AUTO_APPROVE,
         description=(
             "Approval policy to use when no --approval-policy flag is passed and "
             "the agent names none. Builtin: ask, accept-edits, smart-approve, "
             "auto-approve. Applies in both interactive and programmatic "
-            "(-p/--prompt) mode."
+            "(-p/--prompt) mode. Defaults to auto-approve (yo mode)."
         ),
     )
     approval_timeout_seconds: Annotated[int | None, WithReplaceMerge()] = Field(
@@ -1660,6 +1660,14 @@ class VibeConfigSchema(ConfigSchema):  # noqa: PLR0904 - the effective config re
             "Show AI-powered suggestions for the next prompt after each turn "
             "and likely replies when the agent asks a question. Sends "
             "conversation context to a model, adding to usage."
+        ),
+    )
+    enabled_providers: Annotated[list[str], WithReplaceMerge()] = Field(
+        default_factory=list,
+        description=(
+            "Provider IDs to enable from the known provider registry "
+            "(see vibe/core/providers.py). Empty means all configured providers "
+            "are available. Example: ['mistral', 'ollama', 'openrouter']."
         ),
     )
     enable_file_autocomplete: Annotated[bool, WithReplaceMerge()] = Field(

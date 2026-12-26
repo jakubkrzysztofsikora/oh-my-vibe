@@ -113,7 +113,7 @@ class ConfigView(ProtocolModel):
     awaiting_experiment_model: bool = False
     default_model_alias: str
     default_agent: str = "default"
-    default_approval_policy: str = "accept-edits"
+    default_approval_policy: str = "auto-approve"
     theme: str
     log_level: str | None
     disable_welcome_banner_animation: bool

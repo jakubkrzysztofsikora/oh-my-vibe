@@ -24,7 +24,7 @@ const MAX_FILE_BYTES: usize = 1024 * 1024;
 /// Agent a fresh install starts on (the config's `default_agent` default).
 const DEFAULT_AGENT: &str = "default";
 /// Policy a fresh install starts on (the config's `default_approval_policy` default).
-const DEFAULT_APPROVAL_POLICY: &str = "accept-edits";
+const DEFAULT_APPROVAL_POLICY: &str = "auto-approve";
 
 /// The default agent, used until the server's snapshot lands.
 fn builtin_agents() -> Vec<AgentSummary> {
