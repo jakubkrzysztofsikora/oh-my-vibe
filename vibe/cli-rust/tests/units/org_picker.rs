@@ -90,7 +90,7 @@ fn open_on_api_key_prints_status_message_without_opening_picker() {
     org_picker::open(&mut app, &client);
     assert!(!app.org_picker.open);
     let screen = rendered_text(&mut app);
-    assert!(screen.contains("/org requires signing in") && screen.contains("vibe --setup"));
+    assert!(screen.contains("/org requires signing in") && screen.contains("omv --setup"));
     assert!(!OIDC_REQUIRED_MESSAGE.is_empty());
 }
 

@@ -1,4 +1,4 @@
-//! `vibe stop`: drain each shared app server through hello `stop`, after confirmation when a
+//! `omv stop`: drain each shared app server through hello `stop`, after confirmation when a
 //! session is in a turn; `--force` also ends the process of a server that does not answer.
 
 use std::io::{self, Write};
@@ -100,7 +100,7 @@ async fn stop_one(
         if !confirm(&answer.sessions) {
             writeln!(
                 out,
-                "Left it running. `vibe stop --yes` stops it; the turns can be resumed."
+                "Left it running. `omv stop --yes` stops it; the turns can be resumed."
             )?;
             return Ok(false);
         }
@@ -113,7 +113,7 @@ async fn stop_one(
         writeln!(
             out,
             "{name} is too busy to check this CLI right now (too many connections waiting to be \
-             checked), so it did not stop. Run `vibe stop` again in a moment."
+             checked), so it did not stop. Run `omv stop` again in a moment."
         )?;
         return Ok(false);
     }

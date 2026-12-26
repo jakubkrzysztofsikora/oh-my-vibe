@@ -122,7 +122,7 @@ fn ends_with_the_plan_offer_after_the_credential_source() {
             "- **Key scope**: workspace\n\
              - **Credential source (MISTRAL\\_API\\_KEY)**: OS keyring\n\n\
              You have Vibe Pro, but this API key (saved `MISTRAL_API_KEY` from OS keyring) does not use it.\n\n\
-             To use your plan, quit and run `vibe --setup`, then choose the recommended \
+             To use your plan, quit and run `omv --setup`, then choose the recommended \
              sign-in option. Or copy your [Vibe Pro API key](https://example.test/key), \
              choose **Use an API key** and paste it."
         ),
@@ -194,7 +194,7 @@ fn a_key_setup_holds_gets_no_shell_advice_in_the_plan_offer() {
     assert!(
         text.contains(
             "You have Vibe Pro, but this API key (`MISTRAL_API_KEY` kept in memory by setup) \
-             does not use it.\n\nTo use your plan, quit and run `vibe --setup`"
+             does not use it.\n\nTo use your plan, quit and run `omv --setup`"
         ),
         "{text}"
     );

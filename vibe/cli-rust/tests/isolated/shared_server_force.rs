@@ -1,4 +1,4 @@
-//! `vibe stop --force` ends only the registered pid of a server that does not answer, SIGKILL last.
+//! `omv stop --force` ends only the registered pid of a server that does not answer, SIGKILL last.
 #![cfg(unix)]
 
 use std::fs::File;
@@ -118,7 +118,7 @@ async fn without_force_a_silent_server_is_left_alone() {
 
     assert!(!stopped);
     assert!(
-        out.contains("`vibe stop --force` ends its process."),
+        out.contains("`omv stop --force` ends its process."),
         "{out}"
     );
     assert!(server.try_wait().unwrap().is_none());

@@ -15,7 +15,7 @@ use crate::utils::history_persist::Persister;
 
 pub const SETUP_CANCELLED: &str = "Setup cancelled. See you next time!";
 pub const SETUP_COMPLETE: &str =
-    "Setup complete 🎉. Run \"vibe\" to start using the Mistral Vibe CLI.";
+    "Setup complete 🎉. Run \"omv\" to start using the Mistral Vibe CLI.";
 
 /// Which credential a completed wizard run persisted.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -35,14 +35,14 @@ pub struct SetupCompletion {
     pub storage_notice: Option<String>,
 }
 
-/// The completed-setup exit message: highlights the quoted `"vibe"` in green
+/// The completed-setup exit message: highlights the quoted `"omv"` in green
 /// and names what was saved, dropping color off-TTY and under NO_COLOR.
 pub fn setup_complete_message(saved: Option<&SavedCredential>) -> String {
     let green =
         crate::session_exit::color_span(std::io::stdout().is_terminal(), sgr::GREEN, sgr::GREEN)
             .filter(|_| !crate::session_exit::no_color());
     let highlight = |text: &str| match green {
-        Some(code) => text.replace("\"vibe\"", &format!("{code}\"vibe\"\u{1b}[0m")),
+        Some(code) => text.replace("\"omv\"", &format!("{code}\"omv\"\u{1b}[0m")),
         None => text.to_owned(),
     };
     match (saved_summary(saved), SETUP_COMPLETE.split_once(". ")) {
@@ -73,7 +73,7 @@ pub fn shell_override_exit_warning(env_var: &str, saved: Option<&SavedCredential
     if matches!(saved, Some(SavedCredential::OidcSignIn)) {
         return format!(
             "\nInteractive Vibe will use your Mistral sign-in and leave {env_var} in your shell \
-             untouched for other tools (`vibe -p` and CI keep using {env_var}).\n"
+             untouched for other tools (`omv -p` and CI keep using {env_var}).\n"
         );
     }
     let enabled = std::io::stdout().is_terminal() && !crate::session_exit::no_color();

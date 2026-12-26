@@ -73,7 +73,7 @@ pub async fn run(launch: Launch) -> ExitCode {
             ExitCode::SUCCESS
         }
         Err(error) => {
-            eprintln!("vibe logout: {error:#}");
+            eprintln!("omv logout: {error:#}");
             ExitCode::from(1)
         }
     }

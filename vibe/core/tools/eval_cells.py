@@ -4,8 +4,13 @@ Eval cells are persistent Python/JS kernels that can call back into agent
 tools over a loopback bridge. Each cell maintains state across invocations
 within a session.
 
-This module provides the cell manager and execution sandbox. Tool re-entry
-is stubbed until the loopback bridge is wired into the app server.
+This module provides the cell manager and a restricted execution sandbox.
+Tool re-entry is stubbed until the loopback bridge is wired into the app
+server.
+
+Security: Python execution uses a restricted namespace that blocks dangerous
+builtins (file I/O, imports, dynamic evaluation, etc.). This is a foundation
+module — do not wire it as a tool until the sandbox is hardened and reviewed.
 """
 
 from __future__ import annotations
@@ -16,14 +21,39 @@ import traceback
 from dataclasses import dataclass, field
 from typing import Any
 
+# Builtins that are explicitly blocked in the eval cell sandbox.
+_BLOCKED_BUILTINS = frozenset({
+    "__import__", "open", "eval", "exec", "compile", "input",
+    "breakpoint", "help", "exit", "quit", "memoryview", "globals",
+    "locals", "vars", "dir", "getattr", "setattr", "delattr",
+    "__builtins__", "reload", "sys", "os",
+})
+
+
+def _make_restricted_namespace() -> dict[str, Any]:
+    """Create a restricted namespace for eval cell execution.
+
+    Only safe builtins are available. Dangerous operations (file I/O,
+    imports, dynamic code evaluation, reflection) are blocked.
+    """
+    import builtins
+
+    safe_builtins = {
+        name: getattr(builtins, name)
+        for name in dir(builtins)
+        if not name.startswith("_") and name not in _BLOCKED_BUILTINS
+    }
+    namespace: dict[str, Any] = {"__builtins__": safe_builtins}
+    return namespace
+
 
 @dataclass
 class EvalCell:
-    """One persistent eval cell with its own namespace."""
+    """One persistent eval cell with its own restricted namespace."""
 
     id: str
     language: str  # "python" | "javascript"
-    namespace: dict[str, Any] = field(default_factory=dict)
+    namespace: dict[str, Any] = field(default_factory=_make_restricted_namespace)
     history: list[str] = field(default_factory=list)
 
 
@@ -47,17 +77,21 @@ class EvalCellManager:
         return f"Language '{language}' not yet supported. Use python."
 
     def _exec_python(self, cell: EvalCell, code: str) -> str:
-        """Execute Python code in the cell's namespace, capturing stdout."""
+        """Execute Python code in the cell's restricted namespace.
+
+        The namespace uses a curated set of safe builtins. Dangerous
+        operations (file I/O, imports, dynamic evaluation, reflection)
+        are blocked at the builtins level.
+        """
         stdout = io.StringIO()
         try:
             with contextlib.redirect_stdout(stdout):
-                # Try eval first (for expressions), then exec (for statements).
                 try:
-                    result = eval(code, cell.namespace)  # noqa: S307 - sandboxed cell
+                    result = eval(code, cell.namespace)  # noqa: S307 - restricted namespace
                     if result is not None:
                         print(repr(result))
                 except SyntaxError:
-                    exec(code, cell.namespace)  # noqa: S102 - sandboxed cell
+                    exec(code, cell.namespace)  # noqa: S102 - restricted namespace
         except Exception:
             return f"Error:\n{traceback.format_exc(limit=3)}"
         output = stdout.getvalue()

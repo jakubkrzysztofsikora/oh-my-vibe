@@ -17,7 +17,7 @@ use crate::setup::auth::oidc_tenants::{
 };
 use crate::setup::auth::tenant_picker::{PickerOutcome, TenantPicker};
 
-pub const OIDC_REQUIRED_MESSAGE: &str = "/org requires signing in with your Mistral account. Run `vibe --setup` to switch from an API key.";
+pub const OIDC_REQUIRED_MESSAGE: &str = "/org requires signing in with your Mistral account. Run `omv --setup` to switch from an API key.";
 pub const SWITCH_IN_PROGRESS_MESSAGE: &str = "Organization switch already in progress.";
 pub const LOADING_LABEL: &str = "Loading organizations…";
 pub const EMPTY_LABEL: &str = "No accessible organizations found";

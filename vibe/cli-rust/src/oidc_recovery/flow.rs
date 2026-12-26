@@ -196,7 +196,7 @@ pub fn apply_event(app: &mut App, client: &Arc<Client>, event: Event) {
             );
             close(app);
             let id = format!("rs-oidc-recovery-{}", app.view.transcript.revision());
-            let warning = if manual_login && message.contains("vibe --setup") {
+            let warning = if manual_login && message.contains("omv --setup") {
                 message
             } else {
                 format!(

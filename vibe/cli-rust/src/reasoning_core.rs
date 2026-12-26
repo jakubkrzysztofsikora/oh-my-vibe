@@ -3,7 +3,9 @@
 //! At most one sidecar runs per machine. When a sidecar already answers on
 //! the configured port, it is reused rather than spawning a duplicate.
 
+use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
+use std::time::Duration;
 
 /// Detected Mamba-3 checkpoint size based on available RAM.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -96,6 +98,39 @@ fn sidecar_already_running(port: u16) -> bool {
     std::net::TcpStream::connect(format!("127.0.0.1:{port}")).is_ok()
 }
 
+/// Lock file path for coordinating sidecar spawn across processes.
+/// Uses create_new (O_EXCL) semantics to prevent TOCTOU races where two
+/// processes both see the port as free and both spawn a sidecar.
+fn lock_file_path(port: u16) -> PathBuf {
+    std::env::temp_dir().join(format!("omv-reasoning-core-{port}.lock"))
+}
+
+/// RAII guard that removes the lock file on drop.
+struct SpawnLock {
+    path: PathBuf,
+}
+
+impl SpawnLock {
+    /// Try to acquire the spawn lock. Returns None if another process holds it.
+    fn try_acquire(port: u16) -> Option<Self> {
+        let path = lock_file_path(port);
+        match std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&path)
+        {
+            Ok(_) => Some(Self { path }),
+            Err(_) => None,
+        }
+    }
+}
+
+impl Drop for SpawnLock {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.path);
+    }
+}
+
 /// Handle to the reasoning-core sidecar. At most one runs per machine:
 /// when a sidecar already answers on the port it is reused (`child` is None)
 /// and left running on drop; only a child this process spawned is killed.
@@ -113,6 +148,8 @@ impl Sidecar {
     /// sidecar on `127.0.0.1:{port}`.
     pub fn spawn(port: u16, mamba_size: &str, copilot_mode: bool) -> Option<Self> {
         let size = resolve_mamba_size(mamba_size);
+
+        // Fast path: sidecar already running, no lock needed.
         if sidecar_already_running(port) {
             tracing::info!(port, "reasoning-core sidecar already running; reusing");
             return Some(Self {
@@ -121,6 +158,41 @@ impl Sidecar {
                 mamba_size: size,
             });
         }
+
+        // Slow path: coordinate spawn with a lock file to prevent TOCTOU races.
+        // Retry for up to ~5 seconds waiting for another process's spawn to finish.
+        for attempt in 0..50 {
+            if let Some(_lock) = SpawnLock::try_acquire(port) {
+                // We hold the lock. Re-check the port in case another process
+                // spawned the sidecar between our first check and now.
+                if sidecar_already_running(port) {
+                    tracing::info!(port, "reasoning-core sidecar now running; reusing");
+                    return Some(Self {
+                        child: None,
+                        port,
+                        mamba_size: size,
+                    });
+                }
+                return Self::spawn_locked(port, size, copilot_mode);
+            }
+            // Another process holds the lock. Wait and check if it finished.
+            if attempt > 0 && sidecar_already_running(port) {
+                tracing::info!(port, "reasoning-core sidecar spawned by peer; reusing");
+                return Some(Self {
+                    child: None,
+                    port,
+                    mamba_size: size,
+                });
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+
+        tracing::warn!(port, "timed out waiting for sidecar spawn lock");
+        None
+    }
+
+    /// Spawn the sidecar while holding the lock. Caller must hold SpawnLock.
+    fn spawn_locked(port: u16, size: MambaSize, copilot_mode: bool) -> Option<Self> {
         let mut cmd = Command::new("rc");
         cmd.args(["sidecar", "--port", &port.to_string()])
             .env("S2_PORT", port.to_string())

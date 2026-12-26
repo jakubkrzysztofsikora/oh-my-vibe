@@ -1,4 +1,4 @@
-//! What `vibe status` and `vibe stop` print about a shared app server and its sessions.
+//! What `vibe status` and `omv stop` print about a shared app server and its sessions.
 
 use super::hello::{HelloAnswer, HelloFailure, SharedSession, CHECK_FAILED, OVERLOADED};
 use super::registry::{SharedServerEntry, Unreadable};
@@ -54,7 +54,7 @@ pub fn unreadable_line(unreadable: &Unreadable) -> String {
 
 /// The command that resumes `session`.
 pub fn resume_line(session: &SharedSession) -> String {
-    format!("  vibe --resume {}", session.id)
+    format!("  omv --resume {}", session.id)
 }
 
 /// Why an answer is a refusal, as the server said it.
@@ -81,17 +81,15 @@ pub fn not_answering(entry: &SharedServerEntry, failure: &HelloFailure) -> Strin
     format!("{} is not answering ({failure}).", server_name(entry))
 }
 
-/// What `vibe status` says of a server that does not answer, and whether `vibe stop --force`
+/// What `vibe status` says of a server that does not answer, and whether `omv stop --force`
 /// can end it: it signals no process of another user.
 pub fn unanswered_status(entry: &SharedServerEntry, failure: &HelloFailure) -> String {
     let hint = match failure {
-        HelloFailure::OtherUser(_) => {
-            "It runs as another user: `vibe stop` does not end it.".into()
-        }
+        HelloFailure::OtherUser(_) => "It runs as another user: `omv stop` does not end it.".into(),
         HelloFailure::NotOurServer(_) => {
-            "It is not this user's server: `vibe stop` does not end it.".into()
+            "It is not this user's server: `omv stop` does not end it.".into()
         }
-        _ => "Run `vibe stop --force` to end it.".to_owned(),
+        _ => "Run `omv stop --force` to end it.".to_owned(),
     };
     format!("{} {hint}", not_answering(entry, failure))
 }
@@ -107,7 +105,7 @@ pub fn status_failure_line(entry: &SharedServerEntry, failure: &HelloFailure) ->
 }
 
 /// How to end a server's process.
-pub const FORCE_HINT: &str = "`vibe stop --force` ends its process.";
+pub const FORCE_HINT: &str = "`omv stop --force` ends its process.";
 
 /// Whether `failure` means the server's socket is gone or closed while its lock is held: a
 /// server starting, or draining after it stopped taking connections (on Windows, a pipe whose

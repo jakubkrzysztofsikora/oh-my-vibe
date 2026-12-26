@@ -1,6 +1,6 @@
 ---
 name: "vibe"
-description: "Authoritative reference for Mistral Vibe \u2014 the agent you (the model) are running inside, on every surface: the Vibe CLI, Vibe Desktop, and editors through ACP.\n\nLOAD when the user:\n- asks anything about Vibe itself, even by indirect name (\"this tool\", \"you\");\n- wants to change, inspect, or reset their setup;\n- asks why the agent did or did not act;\n- asks how to make Vibe do X, where X lives, or what a setting does;\n- asks any meta question about your own behavior;\n- is unsure whether a setting, env var, or file is in scope \u2014 this skill is the source of truth.\n\nSCOPE: config under `~/.vibe/` and project-local `.vibe/`; `VIBE_*` and `LOG_*` env vars; sessions; models and providers; agents and subagents; skills; tools and their permission model; hooks; MCP servers; connectors; plugins; trusted folders; logs; voice. What each app adds or leaves out lives in its own skill: `vibe-cli:cli` in the CLI (flags, slash commands, keys), `desktop:desktop` in Vibe Desktop."
+description: "Authoritative reference for Mistral Vibe \u2014 the agent you (the model) are running inside, on every surface: the Vibe CLI, Vibe Desktop, and editors through ACP.\n\nLOAD when the user:\n- asks anything about Vibe itself, even by indirect name (\"this tool\", \"you\");\n- wants to change, inspect, or reset their setup;\n- asks why the agent did or did not act;\n- asks how to make Vibe do X, where X lives, or what a setting does;\n- asks any meta question about your own behavior;\n- is unsure whether a setting, env var, or file is in scope \u2014 this skill is the source of truth.\n\nSCOPE: config under `~/.vibe/` and project-local `.vibe/`; `VIBE_*` and `LOG_*` env vars; sessions; models and providers; agents and subagents; skills; tools and their permission model; hooks; MCP servers; connectors; plugins; trusted folders; logs; voice. What each app adds or leaves out lives in its own skill: `omv-cli:cli` in the CLI (flags, slash commands, keys), `desktop:desktop` in Vibe Desktop."
 user-invocable: false
 ---
 
@@ -13,7 +13,7 @@ covers what they share, so you can help the user understand, configure, and
 troubleshoot their Vibe installation.
 
 The app you run in has its own skill for what it adds or leaves out: load
-`vibe-cli:cli` in the CLI, `desktop:desktop` in Vibe Desktop. When neither is
+`omv-cli:cli` in the CLI, `desktop:desktop` in Vibe Desktop. When neither is
 listed, you run in an editor through ACP (such as the VS Code extension), which
 has none. Slash commands this skill names, such as `/config` or `/reload`, are
 the CLI's; an editor offers `/reload` but not `/config`. Check the app's skill
@@ -23,7 +23,7 @@ before telling the user to run one elsewhere.
 
 For facts not covered here, fetch the README:
 https://github.com/mistralai/mistral-vibe/blob/main/README.md
-It tracks the latest release, so check `vibe --version` before relying on it for
+It tracks the latest release, so check `omv --version` before relying on it for
 anything version-specific. Point the user at
 https://docs.mistral.ai/vibe/code/overview for human-readable docs.
 
@@ -98,7 +98,7 @@ Each session has a `title` stored in `meta.json` (with `title_source`: `auto` or
 concise descriptive title (the Sessions page shows a message preview until
 then). The app server generates titles for the sessions of interactive clients:
 the CLI, Vibe Desktop and ACP clients such as the VS Code extension. Headless
-runs (`vibe -p`, the `programmatic` entrypoint) and subagents get none. The
+runs (`omv -p`, the `programmatic` entrypoint) and subagents get none. The
 title call runs on the model `utility_models.title` names, or else on the
 session's active model, with thinking turned off when the model allows it. The
 first title comes when the opening turn ends, after 3 model steps, or after a
@@ -184,7 +184,7 @@ does not use: a misspelt key (with the
 closest setting name), a retired setting such as `include_model_info`, or a
 setting with no effect such as `[tools.grep]`. Each one is a warning at startup
 (`Settings in your config.toml that Vibe ignores: …`, naming the file or the
-agent profile), and `vibe -p` prints it on stderr. Vibe Desktop shows each
+agent profile), and `omv -p` prints it on stderr. Vibe Desktop shows each
 warning once, as a toast; an editor through ACP does not show them.
 
 To refuse a config with such settings instead, set `strict_config = true` in
@@ -192,7 +192,7 @@ To refuse a config with such settings instead, set `strict_config = true` in
 the list. `VIBE_STRICT_CONFIG` takes a boolean: `1`, `true`, `yes` or `on` to
 refuse, `0`, `false`, `no` or `off` to warn; any other value is refused too.
 
-`vibe config schema` prints a JSON schema of every setting, including each
+`omv config schema` prints a JSON schema of every setting, including each
 built-in tool's settings, for an editor to validate `config.toml` against.
 
 ### Key Settings
@@ -227,7 +227,7 @@ outside_workdir = "ask"            # Outside-workdir file/shell access: "ask" pr
 worktree_copy_on_write = true      # macOS/Linux: clone new worktrees of a trusted repo from a template checkout (APFS, Btrfs, XFS reflink); sets extensions.worktreeConfig in the repo
 enable_model_catalog = true        # List the models of Mistral's model catalog (needs a Mistral API key or sign-in); false keeps the built-in models. A server off Mistral's public API (self-hosted, private cloud, or the server a Desktop sign-in moved the session to) without a catalog (404, e.g. MAIS 2026.11) gets the list from its /v1/models instead, listing every chat model it lists and defaulting to the first model with function calling, largest context first, that answers a one-token probe completion (verdicts cached like the fast-model probe; none answering: the largest context); with no such model, the built-in models stay
 enable_builtin_models = true       # Offer Mistral Large 4 when the model catalog lists none; false (e.g. a self-hosted deployment that does not serve it) leaves only your [[models]] entries, and a config left with no model fails with "No models are configured"
-enable_pr_monitoring = true        # Track the PRs/MRs the session or its subagents create or check out with gh/glab, in a shell command or one they run in the background (there, a checkout only by URL), and the open or draft one of the branch it continues in a linked git worktree, including one it starts in or moves to (not a merged or closed one, nor a fork's PR of the same branch name); keep their status fresh. One opened by hand or by a script is tracked only as the PR of a linked worktree's branch; a main checkout's branch is not looked up. The agent adds one it cannot see (opened by a script, a skill, `gh api` or the browser, or one you ask it to review or follow) with `attach_pull_request` and removes one with `detach_pull_request`, GitHub only, in the CLI and Desktop but not in `vibe -p` or vibe-acp; adding one turns on no automation, and removing one turns off the session's own automations for it but changes nothing on GitHub
+enable_pr_monitoring = true        # Track the PRs/MRs the session or its subagents create or check out with gh/glab, in a shell command or one they run in the background (there, a checkout only by URL), and the open or draft one of the branch it continues in a linked git worktree, including one it starts in or moves to (not a merged or closed one, nor a fork's PR of the same branch name); keep their status fresh. One opened by hand or by a script is tracked only as the PR of a linked worktree's branch; a main checkout's branch is not looked up. The agent adds one it cannot see (opened by a script, a skill, `gh api` or the browser, or one you ask it to review or follow) with `attach_pull_request` and removes one with `detach_pull_request`, GitHub only, in the CLI and Desktop but not in `omv -p` or omv-acp; adding one turns on no automation, and removing one turns off the session's own automations for it but changes nothing on GitHub
 pr_auto_fix_new_prs = false        # Vibe Desktop, with PR auto-fix offered: turn auto-fix on for each GitHub PR a session creates, or whose branch (opened by you) it continues, in its own linked git worktree, unless another session already auto-fixes it (not the PR of a worktree it only started in or moved to: that one is listed only); applied once per PR, its own switch decides after
 pr_auto_merge_new_prs = false      # Same PRs and conditions: turn auto-merge on at GitHub, once the PR is ready for review (a draft waits); GitHub still decides, so a repository that does not allow auto-merge keeps it off
 pr_archive_on_merge_new_prs = false # Same PRs and conditions: turn "archive session after merge" on
@@ -660,22 +660,22 @@ default_approval_policy = "ask"
 Remote MCP servers can be added non-interactively from the shell:
 
 ```bash
-vibe mcp add mistralai \
+omv mcp add mistralai \
   --url https://api.mistral.ai/mcp \
   --transport streamable-http \
   --api-key-env MISTRAL_API_KEY
 
-vibe mcp add linear \
+omv mcp add linear \
   --url https://mcp.linear.app/mcp
 
-vibe mcp remove mistralai
+omv mcp remove mistralai
 ```
 
 Static auth is selected when `--api-key-env` or `--header` is provided.
 Otherwise the server uses OAuth and starts browser login by default. Pass
 `--no-login` to only persist the OAuth configuration. Run
-`vibe mcp add --help` for all supported authentication and timeout options.
-Use `vibe mcp remove <name>` to remove a server from the user configuration;
+`omv mcp add --help` for all supported authentication and timeout options.
+Use `omv mcp remove <name>` to remove a server from the user configuration;
 stored OAuth credentials are deleted when available.
 
 OAuth login waits up to 5 minutes for the user to sign in and approve access
@@ -685,11 +685,11 @@ process, and pass on the URL it prints after `Open this URL in your browser:`
 right away. Then wait for the process to end and tell the user whether it
 printed `OAuth login completed.`; on failure, offer to run it again.
 
-`vibe mcp add NAME --url URL` adds remote servers, including static
+`omv mcp add NAME --url URL` adds remote servers, including static
 authentication with `--api-key-env`, `--api-key-header`, `--api-key-format`,
 and repeatable `--header NAME=VALUE`.
 Add local standard input/output (stdio) servers with
-`vibe mcp add NAME --transport stdio --command COMMAND`, repeatable
+`omv mcp add NAME --transport stdio --command COMMAND`, repeatable
 `--arg VALUE` (use `--arg=-y` for flags), and `--env NAME=VALUE`.
 A stdio server starts in its `cwd`, else the session folder. A relative
 `cwd` is taken under the root of the project whose `.vibe/config.toml`
@@ -701,7 +701,7 @@ A string stdio `command` is split into words like a shell line; on native
 Windows a backslash is a path separator, not an escape, so quote a path that
 contains spaces: `command = '"C:\Program Files\tool\tool.exe" --stdio'`.
 Set `--startup-timeout-sec` and `--tool-timeout-sec` for either transport.
-The legacy `vibe mcp add URL --name NAME` form is also accepted.
+The legacy `omv mcp add URL --name NAME` form is also accepted.
 Shell `add` and `remove NAME` update user config without a chat session;
 `remove` is not a slash command.
 
@@ -820,7 +820,7 @@ by default (including the device authorization flow over SSH, on headless Linux,
 or automatically when the local callback port cannot be bound; set
 `VIBE_CLI_OIDC_FLOW=browser` to opt out of automatic device fallback or
 `VIBE_CLI_OIDC_FLOW=device` to force device sign-in) instead of minting a
-long-lived API key. When OIDC is active, `vibe --setup` also exposes
+long-lived API key. When OIDC is active, `omv --setup` also exposes
 **Sign in with a device code** directly alongside **Launch browser** and
 **Use an API key** (highlighting the auto-detected default), and pressing `d`
 on any browser OIDC waiting screen (onboarding/`--setup`, migration, or 401
@@ -828,13 +828,13 @@ recovery) cancels the in-flight browser attempt and switches to device-code
 sign-in in place. Existing API-key setups (keys saved in
 the OS keyring or `$VIBE_HOME/.env`, or an explicit `MISTRAL_API_KEY` shell
 variable), third-party providers, and custom/on-prem consoles continue using
-their existing authentication unchanged. Interactive CLI and `vibe-acp` setup also allows choosing
+their existing authentication unchanged. Interactive CLI and `omv-acp` setup also allows choosing
 **Use an API key** directly as a fallback,
-persisting `api_key` in `$VIBE_HOME/auth_mechanism.json`. Every explicit OIDC sign-in (through `vibe --setup`, `/login`, in-app recovery, soft
+persisting `api_key` in `$VIBE_HOME/auth_mechanism.json`. Every explicit OIDC sign-in (through `omv --setup`, `/login`, in-app recovery, soft
 migration, or ACP) records `ignore_shell_api_key: true` in
-`$VIBE_HOME/auth_mechanism.json` so interactive `vibe` and `vibe-acp` stay on
+`$VIBE_HOME/auth_mechanism.json` so interactive `omv` and `omv-acp` stay on
 OIDC even if `MISTRAL_API_KEY` is exported in the shell now or added later for
-other tools without modifying your shell rc file; CI environments, `vibe -p`
+other tools without modifying your shell rc file; CI environments, `omv -p`
 (`programmatic`), and one-off `VIBE_AUTH_MECHANISM=api_key` invocations
 continue to honor `MISTRAL_API_KEY`, and `/logout`, ACP sign-out, or switching
 back to an API key clears the setting.
@@ -983,7 +983,7 @@ not run yet: Vibe reports them as a config issue.
 
 In the CLI, `/hooks` lists these files and the plugin hooks, and adds, edits
 or deletes the hooks of the project and user `hooks.toml` files (see
-`vibe-cli:cli`); managed files are listed read-only.
+`omv-cli:cli`); managed files are listed read-only.
 
 A duplicate `name` across these files is reported as a config issue and the
 first file in the order above wins, so a managed hook cannot be shadowed. Load errors surface in the TUI as warnings: invalid TOML
@@ -1048,7 +1048,7 @@ command = "~/.vibe/hooks/export.sh"
 | `session_start` | When a main session opens. `source`: `startup` (a new session; a session Vibe opened ahead of time counts once its first message is sent), `resume`, `clear` (after `/clear`), `fork` (including a rewind). It runs once the replaced session's `session_end` hooks are done. The user can type at once; the first message waits for the hooks before it reaches the model. Never for subagents. |
 | `session_end` | When a main session closes. `reason`: `exit` (Vibe quits, or Vibe Desktop archives the session or releases it while idle), `clear` (`/clear`), `other` (another session replaced it, or it was deleted). Runs in the background, output ignored, after the session's own `session_start` hooks are stopped if they still run. Not after a crash or a kill. |
 
-**Closing.** When Vibe quits (`/exit`, end of a `vibe -p` run, Vibe Desktop
+**Closing.** When Vibe quits (`/exit`, end of a `omv -p` run, Vibe Desktop
 quitting), it stops the `session_start` hooks still running at once (their
 session is over), then waits for the `session_end` and `notification` hooks
 still running, 2 s at most in all, then stops them. Switching session (`/new`,
@@ -1229,7 +1229,7 @@ will produce ``hook 'guard': guard: refused...`` downstream.
 | `pre_agent` | Block the message: the turn ends, the model never sees it, and the hook's line shows `Blocked the message: <reason>` (or the hook's `system_message`). The message stays in the conversation, marked blocked, unless the hook also sets `hide_message`. First deny short-circuits the remaining `pre_agent` hooks. |
 | `pre_tool` | Deny the tool call; `reason` is the tool error returned to the LLM. First deny short-circuits the remaining `pre_tool` hooks for this call. |
 | `post_tool` | Replace `tool_output_text` with `reason`. Pipeline continues; subsequent hooks see the replacement. |
-| `pre_llm` | Do not call the model: the turn ends, `reason` is its answer (what `vibe -p` prints), and the hook's line shows `Stopped the turn: <reason>` (or the hook's `system_message`). First deny short-circuits the remaining `pre_llm` hooks. |
+| `pre_llm` | Do not call the model: the turn ends, `reason` is its answer (what `omv -p` prints), and the hook's line shows `Stopped the turn: <reason>` (or the hook's `system_message`). First deny short-circuits the remaining `pre_llm` hooks. |
 | `post_llm` | Throw the response away (its tools do not run) and ask the model to try again, with `reason` as feedback. First deny short-circuits the remaining `post_llm` hooks. |
 | `post_agent` | Inject `reason` as a retry user message. First deny short-circuits the remaining `post_agent` hooks. |
 
@@ -1480,8 +1480,8 @@ then the project's `.vibe/config.toml`, then the user's), and within one layer
 `disabled_plugins` wins: a project can turn on a plugin its user turned off.
 A plugin no layer lists keeps its default. An off plugin contributes nothing
 to sessions.
-Vibe's own plugins stay on whatever these lists say: `vibe`, and the app's
-own `vibe-cli` (in the CLI) or `desktop` (in Vibe Desktop).
+Vibe's own plugins stay on whatever these lists say: `omv`, and the app's
+own `omv-cli` (in the CLI) or `desktop` (in Vibe Desktop).
 
 ### Plugin Manifest (`plugin.json`)
 
@@ -1524,7 +1524,7 @@ ignored with a warning and the rest loads. An invalid value for a known
 extension key drops the whole extension.
 
 Reserved namespaces (rejected): `file_system`, `self`, `process`, `skill`,
-`subagent`, `vibe`.
+`subagent`, `omv`.
 
 ### Plugin Contents
 
@@ -1658,7 +1658,7 @@ using OpenAI's `agents/openai.yaml` convention can set
 A `/` at the very start of the input opens the slash menu (commands and skills).
 A skill row's description starts with its scope in the theme's primary color,
 whether it is a local, plugin or registry skill: `project · …` (this project
-only), `user · …` (the user's, in every project), `vibe · …` (shipped with
+only), `user · …` (the user's, in every project), `omv · …` (shipped with
 Vibe), or `skill · …` when an older server does not say; a plugin skill also
 shows its plugin in its `plugin:name`. Rows without one are built-in commands.
 A built-in command wins over a skill with the same name, so such a skill is
@@ -1710,9 +1710,9 @@ of matching user-invocable skills, with the same scope prefix.
   will sign you back in once the keyring works again; delete them manually once
   the keyring is accessible:
   - **macOS**: delete `ai.mistral.vibe.oidc` (OIDC tokens) and `ai.mistral.vibe`
-    / legacy `vibe` (API keys) in **Keychain Access**.
+    / legacy `omv` (API keys) in **Keychain Access**.
   - **Windows**: delete `ai.mistral.vibe.oidc` and `ai.mistral.vibe` / legacy
-    `vibe` in **Credential Manager**.
+    `omv` in **Credential Manager**.
   - **Linux**: delete those entries in **Seahorse**, or run
     `secret-tool clear service ai.mistral.vibe.oidc` (and
     `secret-tool clear service ai.mistral.vibe` /
@@ -1724,7 +1724,7 @@ of matching user-invocable skills, with the same scope prefix.
 - `LOG_LEVEL` - Overrides `log_level` config for `$VIBE_HOME/logs/vibe.log`.
   One of `DEBUG`, `INFO`, `WARNING` (default), `ERROR`, `CRITICAL`. Invalid values
   fall back to `WARNING`. Use `/log-level` to change at runtime.
-- `LOG_MAX_BYTES` - Max size in bytes of `vibe.log` before rotation
+- `LOG_MAX_BYTES` - Max size in bytes of `omv.log` before rotation
   (default: `10485760`, i.e. 10 MiB).
 - `DEBUG_MODE` - When `true`, forces `DEBUG`-level logging.
 - `VIBE_TYPING_GRACE_PERIOD_MS` - Milliseconds the agent waits for a typing
@@ -1823,7 +1823,7 @@ find them.
    for the user's approval, the copy included. When the user declines only
    the copy, ask whether to edit without one: step 5's undo then has nothing
    to compare with. When the edit is declined, refused
-   (`outside_workdir = "deny"`) or cannot be asked (`vibe -p`), give the user
+   (`outside_workdir = "deny"`) or cannot be asked (`omv -p`), give the user
    the exact lines to change instead.
 3. **Edit only the lines of the setting**, with the edit tool, so the user's
    comments, order and other settings stay as they are. Place each key by

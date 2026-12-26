@@ -31,7 +31,7 @@ pub async fn run(command: &McpCommand, launch: Launch) -> ExitCode {
     match run_command(command, launch).await {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("vibe mcp: {error:#}");
+            eprintln!("omv mcp: {error:#}");
             ExitCode::from(1)
         }
     }

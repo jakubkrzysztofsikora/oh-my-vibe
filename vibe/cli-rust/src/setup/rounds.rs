@@ -195,8 +195,8 @@ fn guard_exit(
     drop(run.terminal_guard);
     crate::terminal::release(run.terminal);
     let remedy = match env_key {
-        Some(key) => format!("Set the {key} environment variable, or run \"vibe --setup\"."),
-        None => "Run \"vibe --setup\" to configure it.".to_owned(),
+        Some(key) => format!("Set the {key} environment variable, or run \"omv --setup\"."),
+        None => "Run \"omv --setup\" to configure it.".to_owned(),
     };
     crate::session_exit::print_error(&format!(
         "Setup finished, but the API key for provider \"{provider}\" is still missing. {remedy}"

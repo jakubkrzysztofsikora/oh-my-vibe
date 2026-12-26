@@ -1,5 +1,5 @@
 //! The shared app server's Windows client, on native Windows: the Win32 queries, the owner-only
-//! run directory, the spawn lock, the pipe checks against an in-test pipe server, `vibe stop
+//! run directory, the spawn lock, the pipe checks against an in-test pipe server, `omv stop
 //! --force`'s checks against in-test processes, and two real P9a servers: one started by the
 //! election, one that stops answering and is ended. CI runs this file alone
 //! (`vibe-rust-windows-shared.sh`); it holds nothing on other OSes.
@@ -217,7 +217,7 @@ async fn a_pipe_served_by_another_process_than_the_published_one_gets_nothing() 
 }
 
 /// A draining server's connected clients keep its pipe's name alive with no free instance: a
-/// new client waits its bound for one, then fails `Busy`, which `vibe stop` reads as closed (it
+/// new client waits its bound for one, then fails `Busy`, which `omv stop` reads as closed (it
 /// waits for the server to exit) and the election as not answering.
 #[tokio::test]
 async fn a_pipe_whose_instances_stay_busy_takes_no_connection() {
@@ -375,7 +375,7 @@ async fn the_election_starts_the_real_server_and_connects_over_its_pipe() {
         assert_ne!(published.pid, launched.id(), "the launcher does not serve");
     }
 
-    // `vibe status` and `vibe stop` find it in the registry and reach it over its pipe.
+    // `omv status` and `omv stop` find it in the registry and reach it over its pipe.
     let scope = Scope {
         registry: registry_dir(&home),
         host: Host::current(),
@@ -605,7 +605,7 @@ async fn force_ends_a_process_that_holds_its_registration_lock() {
     assert_eq!(
         said,
         format!(
-            "Called TerminateProcess on pid {pid}.\nEnded pid {pid}. `vibe --resume` lists its sessions to resume.\n"
+            "Called TerminateProcess on pid {pid}.\nEnded pid {pid}. `omv --resume` lists its sessions to resume.\n"
         )
     );
     let status = holder.0.wait().unwrap();
@@ -667,7 +667,7 @@ fn suspend_threads(pid: u32) {
     assert!(!suspended.is_empty(), "pid {pid} has no thread");
 }
 
-/// A real P9a server whose threads are suspended takes no hello: `vibe stop --force` opens its
+/// A real P9a server whose threads are suspended takes no hello: `omv stop --force` opens its
 /// registered pid, checks it, and ends it; its launcher then exits, and nothing is registered.
 #[tokio::test]
 async fn a_real_server_that_does_not_answer_is_ended_by_stop_force() {

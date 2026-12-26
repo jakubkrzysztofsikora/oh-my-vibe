@@ -1,8 +1,8 @@
-//! `vibe status` and `vibe stop`: no app server is started, and every build's servers answer.
+//! `vibe status` and `omv stop`: no app server is started, and every build's servers answer.
 
 pub use platform::{run_status, run_stop};
 
-/// D15: `vibe status` and `vibe stop` are commands while the shared app server is requested, or
+/// D15: `vibe status` and `omv stop` are commands while the shared app server is requested, or
 /// while one is still registered (turned off since); otherwise the word stays a prompt.
 pub fn commands_apply() -> bool {
     use crate::utils::startup_cache::{shared_app_server_requested, SharedAppServerFlag};
@@ -18,7 +18,7 @@ pub fn commands_apply() -> bool {
         || platform::registered()
 }
 
-/// D15: `vibe status` and `vibe stop` take no session option, which used to apply to the prompt
+/// D15: `vibe status` and `omv stop` take no session option, which used to apply to the prompt
 /// "status" or "stop". The refusal when `matches` holds one: before the command, named by its
 /// long form, or anything after it, which the command's hidden `rest` collects.
 pub fn session_options_refusal(
@@ -47,7 +47,7 @@ pub fn session_options_refusal(
         return None;
     }
     Some(format!(
-        "`vibe {name}` takes no session option ({}). To send \"{name}\" as a prompt, put `--` before it: `vibe [options] -- {name}`.",
+        "`omv {name}` takes no session option ({}). To send \"{name}\" as a prompt, put `--` before it: `omv [options] -- {name}`.",
         given.join(", ")
     ))
 }
@@ -117,7 +117,7 @@ mod platform {
     }
 
     /// Ask on the terminal; no terminal is a no. The question goes to stderr, so it shows while
-    /// stdin waits even when stdout is piped (`vibe stop | tee log`).
+    /// stdin waits even when stdout is piped (`omv stop | tee log`).
     fn confirm_on_terminal(_sessions: &[SharedSession]) -> bool {
         use std::io::{IsTerminal, Write};
 
@@ -136,7 +136,7 @@ mod platform {
     }
 
     fn fail(command: &str, error: &anyhow::Error) -> ExitCode {
-        eprintln!("vibe {command}: {error:#}");
+        eprintln!("omv {command}: {error:#}");
         ExitCode::from(1)
     }
 }

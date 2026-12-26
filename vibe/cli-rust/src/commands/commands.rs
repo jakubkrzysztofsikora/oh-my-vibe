@@ -142,7 +142,7 @@ const COMMANDS: &[Command] = &[
     cmd(&["/voice"], "Configure voice settings", true).after_jobs(),
     cmd(&["/agent"], "List agents, or switch the session to one", false).args("[name]"),
     cmd(&["/rewind"], "Rewind to a previous message (or press Esc twice)", false).drops_queue(),
-    cmd(&["/branch", "/fork"], "Fork the current conversation into a new resumable session, leaving this session unchanged. Resume the copy with `vibe --resume <id>`.", true).after_jobs(),
+    cmd(&["/branch", "/fork"], "Fork the current conversation into a new resumable session, leaving this session unchanged. Resume the copy with `omv --resume <id>`.", true).after_jobs(),
     cmd(&["/retry"], "Retry a failed or interrupted response; optionally pass additional instructions", false).args("[instructions]"),
     cmd(&["/loop"], "Manage scheduled loops, or schedule one: /loop [schedule] [prompt]", true).args("[schedule] [prompt]"),
     cmd(&["/data-retention"], "Show data retention information", true),

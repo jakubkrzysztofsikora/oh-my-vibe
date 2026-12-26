@@ -70,8 +70,7 @@ impl FallbackReason {
             }
             Self::ServerExited(None) => "the shared app server exited".into(),
             Self::NotResponding => {
-                "the shared app server did not answer; run `vibe stop --force` if it is stuck"
-                    .into()
+                "the shared app server did not answer; run `omv stop --force` if it is stuck".into()
             }
             Self::HelloRefused(error) if error == OVERLOADED => {
                 "the shared app server had too many CLIs to check at once".into()
