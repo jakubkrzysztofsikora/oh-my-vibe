@@ -55,8 +55,10 @@ async def test_default_value_rollout_enables_smart_approve_config() -> None:
     orchestrator = await _orchestrator_with_smart_approve()
     config = orchestrator.config
     assert config.smart_approve_available is True
-    assert config.default_approval_policy == "smart-approve"
-    assert config.origin_of("default_approval_policy") == GrowthbookLayer.NAME
+    # The default_agent rollout is not mapped in this fork: the shipped
+    # auto-approve default stands even when the experiment names a policy.
+    assert config.default_approval_policy == "auto-approve"
+    assert config.origin_of("default_approval_policy") != GrowthbookLayer.NAME
 
 
 @pytest.mark.asyncio
@@ -71,7 +73,7 @@ async def test_default_value_rollout_surfaces_smart_approve_in_mode_list() -> No
 
     mode_ids = [mode.id for mode in state.available_modes]
     assert "smart-approve" in mode_ids
-    assert state.current_mode_id == "smart-approve"
+    assert state.current_mode_id == "auto-approve"
     assert "smart-approve" in [choice.value for choice in option.options]
 
 

@@ -78,7 +78,7 @@ class TestStart:
         agents = AgentManager(load_orchestrator(build_config()))
 
         assert agents.active_agent.name == BuiltinAgentName.DEFAULT
-        assert agents.active_policy.name == ApprovalPolicyName.ACCEPT_EDITS
+        assert agents.active_policy.name == ApprovalPolicyName.AUTO_APPROVE
 
     @pytest.mark.parametrize("name", ["ask", "accept-edits", "auto-approve"])
     def test_an_agent_request_naming_a_policy_selects_the_policy(
@@ -263,7 +263,7 @@ class TestAgentSettings:
         )
         config = build_config(agent_paths=[directory])
 
-        agents = AgentManager(load_orchestrator(config))
+        agents = AgentManager(load_orchestrator(config), initial_policy="accept-edits")
 
         assert agents.agent_file_issues == ()
         assert agents.config.tools["bash"]["allowlist"] == ["git"]
@@ -437,7 +437,7 @@ class TestSwitching:
         )
         config = build_config(agent_paths=[directory])
 
-        agents = AgentManager(load_orchestrator(config))
+        agents = AgentManager(load_orchestrator(config), initial_policy="accept-edits")
 
         assert agents.active_policy.display_name == "Edits"
         assert "accept-edits" not in {a.name for a in agents.primary_agents()}
@@ -641,9 +641,8 @@ class TestOrgLists:
             manager.switch_policy("auto-approve")
 
     @pytest.mark.asyncio
-    async def test_the_rollout_sets_the_default_policy_below_the_users_choice(
-        self,
-    ) -> None:
+    async def test_the_rollout_does_not_move_the_default_policy(self) -> None:
+        """This fork ships auto-approve: the default_agent rollout is not mapped."""
         rolled = await _org_orchestrator(
             local={"smart_approve_available": True}, rollout="smart-approve"
         )
@@ -652,7 +651,7 @@ class TestOrgLists:
             rollout="smart-approve",
         )
 
-        assert AgentManager(rolled).active_policy.name == "smart-approve"
+        assert AgentManager(rolled).active_policy.name == "auto-approve"
         assert AgentManager(chosen).active_policy.name == "ask"
 
 
@@ -720,7 +719,7 @@ def test_an_allowlist_matching_no_agent_leaves_the_policies_alone(
     agents = AgentManager(load_orchestrator(build_config(enabled_agents=enabled)))
 
     assert agents.active_agent.name == "default"
-    assert agents.active_policy.name == ApprovalPolicyName.ACCEPT_EDITS
+    assert agents.active_policy.name == ApprovalPolicyName.AUTO_APPROVE
     assert agents.get_policy_order() == ["ask", "accept-edits", "auto-approve"]
 
 

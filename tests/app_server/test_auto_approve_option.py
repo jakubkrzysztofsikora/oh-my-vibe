@@ -33,7 +33,10 @@ def test_a_builtin_policy_becomes_the_auto_approve_policy(
 ) -> None:
     options = SessionOptions(approval_policy=policy, auto_approve=True)
 
-    resolved = resolve_start_auto_approve(options, agents_for())
+    # A non-bypassing configured default, so the flag has work to do.
+    resolved = resolve_start_auto_approve(
+        options, agents_for(default_approval_policy="accept-edits")
+    )
 
     assert resolved.approval_policy == "auto-approve"
     assert resolved.auto_approve is False
@@ -45,7 +48,11 @@ def test_a_custom_agent_keeps_its_agent_and_takes_the_auto_approve_policy(
     agents_dir = tmp_path / "agents"
     agents_dir.mkdir()
     (agents_dir / "reviewer.toml").write_text('description = "Reviews"\n')
-    agents = agents_for("reviewer", agent_paths=[str(agents_dir)])
+    agents = agents_for(
+        "reviewer",
+        agent_paths=[str(agents_dir)],
+        default_approval_policy="accept-edits",
+    )
     options = SessionOptions(agent="reviewer", auto_approve=True)
 
     resolved = resolve_start_auto_approve(options, agents)

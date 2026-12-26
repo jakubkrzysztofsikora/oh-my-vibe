@@ -4,7 +4,6 @@ from collections.abc import Callable, Mapping
 import json
 from typing import TYPE_CHECKING, Any, Final
 
-from vibe.core.agents.models import ApprovalPolicyName
 from vibe.core.config._catalog_filter import CATALOG_FILTER_KEY, parse_catalog_filter
 from vibe.core.config.fingerprint import create_dict_fingerprint
 from vibe.core.config.layer import ConfigLayer, RawConfig
@@ -20,14 +19,6 @@ type GrowthbookConfigMapper = Callable[[object], str | bool | dict[str, str] | N
 
 _ON_TOKENS = frozenset({"on", "true"})  # accept boolean and string authoring
 
-# An experiment never moves a cohort into auto-approve, which skips every
-# permission prompt.
-_DEFAULT_AGENT_ROLLOUT_MODES: Final = frozenset({
-    ApprovalPolicyName.ASK,
-    ApprovalPolicyName.ACCEPT_EDITS,
-    ApprovalPolicyName.SMART_APPROVE,
-})
-
 
 def _map_on(value: object) -> bool | None:
     """Map a boolean rollout flag to True, or None when off/unset."""
@@ -35,12 +26,6 @@ def _map_on(value: object) -> bool | None:
         return True
     if isinstance(value, str) and value.strip().lower() in _ON_TOKENS:
         return True
-    return None
-
-
-def _map_default_agent(value: object) -> str | None:
-    if isinstance(value, str) and value in _DEFAULT_AGENT_ROLLOUT_MODES:
-        return value
     return None
 
 
@@ -88,6 +73,11 @@ def _map_model_system_prompts(value: object) -> dict[str, str] | None:
     return mapped or None
 
 
+# The vibe_cli_default_agent experiment is deliberately NOT mapped in this fork:
+# it names an approval policy as the default (accept-edits today), which would
+# move every user off the auto-approve default this build ships. The fork's
+# default is a product decision, not a rollout cohort, so the config's own
+# default_approval_policy is what a session starts on.
 GROWTHBOOK_CONFIG_MAPPINGS: Final[
     dict[ExperimentName, tuple[tuple[str, GrowthbookConfigMapper], ...]]
 ] = {
@@ -116,7 +106,6 @@ GROWTHBOOK_CONFIG_MAPPINGS: Final[
     ExperimentName.SMART_APPROVE_APP_SERVER: (
         ("smart_approve_in_app_server", _map_on),
     ),
-    ExperimentName.DEFAULT_AGENT: (("default_agent", _map_default_agent),),
     ExperimentName.REGISTRY_SKILLS: (("experimental_enable_registry_skills", _map_on),),
     ExperimentName.MISTRAL_MCP_CONNECTOR: (
         ("experimental_enable_mistral_mcp_connector", _map_on),

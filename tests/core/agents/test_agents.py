@@ -249,7 +249,11 @@ class TestAgentManager:
         ("settings", "requested", "error"),
         [
             ({"disabled_agents": ["ask"]}, "ask", "disabled_agents"),
-            ({"enabled_agents": ["ask"]}, "auto-approve", "enabled_agents"),
+            (
+                {"enabled_agents": ["ask"], "default_approval_policy": "ask"},
+                "auto-approve",
+                "enabled_agents",
+            ),
             (
                 {"enable_auto_approve": False},
                 "auto-approve",
@@ -276,17 +280,23 @@ class TestAgentManager:
         ("settings", "requested", "error"),
         [
             (
-                {"disabled_agents": ["ask"]},
+                {"disabled_agents": ["ask"], "default_approval_policy": "accept-edits"},
                 "ask",
                 "Agent 'ask' is in 'disabled_agents'",
             ),
             (
-                {"enabled_agents": ["ask", "accept-edits"]},
+                {
+                    "enabled_agents": ["ask", "accept-edits"],
+                    "default_approval_policy": "accept-edits",
+                },
                 "auto-approve",
                 "Agent 'auto-approve' is not in 'enabled_agents'",
             ),
             (
-                {"enable_auto_approve": False},
+                {
+                    "enable_auto_approve": False,
+                    "default_approval_policy": "accept-edits",
+                },
                 "auto-approve",
                 "auto-approve mode is disabled",
             ),
@@ -326,7 +336,7 @@ class TestAgentManager:
         with pytest.raises(InvalidConfigError, match="enabled_agents") as exc_info:
             AgentManager(load_orchestrator(config))
         message = str(exc_info.value)
-        assert "accept-edits" in message
+        assert "auto-approve" in message
         assert "default_approval_policy" in message
 
     def test_default_policy_excluded_by_disabled_agents_raises_config_contradiction(
@@ -334,7 +344,7 @@ class TestAgentManager:
         build_config: ConfigBuilder,
         load_orchestrator: OrchestratorLoader[VibeConfigSchema],
     ) -> None:
-        config = build_config(disabled_agents=["accept-edits"])
+        config = build_config(disabled_agents=["auto-approve"])
         with pytest.raises(InvalidConfigError, match="disabled_agents") as exc_info:
             AgentManager(load_orchestrator(config))
         assert "default_approval_policy" in str(exc_info.value)
@@ -477,7 +487,7 @@ class TestAgentManager:
         assert manager.active_agent is BUILTIN_AGENTS[BuiltinAgentName.DEFAULT]
         assert (
             manager.active_policy
-            is BUILTIN_APPROVAL_POLICIES[ApprovalPolicyName.ACCEPT_EDITS]
+            is BUILTIN_APPROVAL_POLICIES[ApprovalPolicyName.AUTO_APPROVE]
         )
         assert any(
             f"override of {kind} '{stem}'" in record.getMessage()
@@ -509,7 +519,7 @@ class TestAgentManager:
         assert "permission" not in manager.config.tools.get("bash", {})
         assert (
             manager.active_policy
-            is BUILTIN_APPROVAL_POLICIES[ApprovalPolicyName.ACCEPT_EDITS]
+            is BUILTIN_APPROVAL_POLICIES[ApprovalPolicyName.AUTO_APPROVE]
         )
         assert any(
             "override of approval policy 'accept-edits'" in record.getMessage()
@@ -686,11 +696,11 @@ async def _org_orchestrator(
 @pytest.mark.parametrize(
     ("local", "policy", "rollout", "expected"),
     [
-        ({}, "", None, ApprovalPolicyName.ACCEPT_EDITS),
+        ({}, "", None, ApprovalPolicyName.AUTO_APPROVE),
         ({"default_approval_policy": "ask"}, "", None, ApprovalPolicyName.ASK),
-        # The rollout only replaces the built-in default.
-        ({}, "", "smart-approve", ApprovalPolicyName.SMART_APPROVE),
-        ({}, "", "ask", ApprovalPolicyName.ASK),
+        # The default_agent rollout is not mapped in this fork: the default stands.
+        ({}, "", "smart-approve", ApprovalPolicyName.AUTO_APPROVE),
+        ({}, "", "ask", ApprovalPolicyName.AUTO_APPROVE),
         (
             {"default_approval_policy": "ask"},
             "",
@@ -710,7 +720,7 @@ async def _org_orchestrator(
             "smart-approve",
             ApprovalPolicyName.ASK,
         ),
-        ({}, 'theme = "nord"\n', "smart-approve", ApprovalPolicyName.SMART_APPROVE),
+        ({}, 'theme = "nord"\n', "smart-approve", ApprovalPolicyName.AUTO_APPROVE),
     ],
 )
 async def test_a_new_session_starts_in_the_default_policy(
@@ -743,12 +753,12 @@ async def test_a_rollout_default_the_session_cannot_start_starts_another_policy(
     local: dict[str, Any], rollout: str
 ) -> None:
     # The user did not choose the rollout's policy, so it must not stop the
-    # session from starting.
+    # session from starting: the fork's own default starts.
     orchestrator = await _org_orchestrator(local=local, rollout=rollout)
 
     agents = AgentManager(orchestrator)
 
-    assert agents.active_policy.name == ApprovalPolicyName.ACCEPT_EDITS
+    assert agents.active_policy.name == ApprovalPolicyName.AUTO_APPROVE
     assert agents.excluded_agent is None
 
 
@@ -857,30 +867,47 @@ async def test_a_local_enabled_agents_does_not_widen_the_orgs() -> None:
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("policy", "requested", "rollout"),
+    ("policy", "requested", "rollout", "expected"),
     [
         # Asking for smart-approve opts in past the rollout gate, not past the
-        # org's lists.
-        ('disabled_agents = ["smart-approve"]\n', "smart-approve", None),
+        # org's lists. The fork's own default (auto-approve) starts instead.
+        (
+            'disabled_agents = ["smart-approve"]\n',
+            "smart-approve",
+            None,
+            ApprovalPolicyName.AUTO_APPROVE,
+        ),
         # Nor does the rollout's default.
-        ('disabled_agents = ["smart-approve"]\n', None, "smart-approve"),
-        ('enabled_agents = ["ask", "accept-edits"]\n', None, "smart-approve"),
+        (
+            'disabled_agents = ["smart-approve"]\n',
+            None,
+            "smart-approve",
+            ApprovalPolicyName.AUTO_APPROVE,
+        ),
+        # An allowlist that leaves auto-approve out falls back to accept-edits.
+        (
+            'enabled_agents = ["ask", "accept-edits"]\n',
+            None,
+            "smart-approve",
+            ApprovalPolicyName.ACCEPT_EDITS,
+        ),
         # A fallback the org excludes is skipped too.
         (
             'disabled_agents = ["auto-approve", "smart-approve"]\n',
             "auto-approve",
             "smart-approve",
+            ApprovalPolicyName.ACCEPT_EDITS,
         ),
     ],
 )
 async def test_smart_approve_the_org_excludes_never_starts(
-    policy: str, requested: str | None, rollout: str | None
+    policy: str, requested: str | None, rollout: str | None, expected: str
 ) -> None:
     orchestrator = await _org_orchestrator(policy=policy, rollout=rollout)
 
     agents = AgentManager(orchestrator, initial_policy=requested)
 
-    assert agents.active_policy.name == ApprovalPolicyName.ACCEPT_EDITS
+    assert agents.active_policy.name == expected
     assert agents.excluded_agent == requested
 
 

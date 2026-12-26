@@ -499,9 +499,12 @@ async def test_agent_manager_switch_writes_discovered_agent_profile_layer(
     manager.switch_agent("review")
 
     assert manager.active_agent.name == "review"
-    assert manager.active_policy.name == ApprovalPolicyName.ACCEPT_EDITS
+    assert manager.active_policy.name == ApprovalPolicyName.AUTO_APPROVE
+    # The auto-approve default overrides the permission flag, not a per-tool
+    # permission: the scout profile's write_file setting is gone again.
+    assert orchestrator.config.bypass_tool_permissions is True
+    assert "write_file" not in orchestrator.config.tools
     assert orchestrator.config.enabled_tools == []
-    assert orchestrator.config.tools["write_file"]["permission"] == "always"
     assert orchestrator.config.disabled_tools == ["bash"]
 
 

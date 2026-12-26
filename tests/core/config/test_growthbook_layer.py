@@ -283,13 +283,14 @@ async def test_maps_smart_approve_available_experiment_to_config_field() -> None
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("agent", ["ask", "accept-edits", "smart-approve"])
-async def test_maps_default_agent_experiment_to_config_field(agent: str) -> None:
+async def test_ignores_default_agent_experiment(agent: str) -> None:
+    """This fork ships auto-approve as the default; a rollout may not move it."""
     layer = GrowthbookLayer()
     layer.set_variants({ExperimentName.DEFAULT_AGENT.value: agent})
 
     data = await layer.load()
 
-    assert data.model_dump() == {"default_agent": agent}
+    assert data.model_dump() == {}
 
 
 @pytest.mark.asyncio
@@ -353,10 +354,9 @@ async def test_default_value_rollout_sets_smart_approve_end_to_end() -> None:
 
     data = await layer.load()
 
-    assert data.model_dump() == {
-        "smart_approve_available": True,
-        "default_agent": "smart-approve",
-    }
+    # smart-approve becomes selectable; the rollout may not replace the
+    # default policy (this fork ships auto-approve).
+    assert data.model_dump() == {"smart_approve_available": True}
 
 
 @pytest.mark.asyncio
