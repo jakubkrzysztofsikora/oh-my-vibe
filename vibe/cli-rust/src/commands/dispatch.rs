@@ -39,6 +39,7 @@ pub(super) fn run_command(
         "/model" => model_picker::open(app, client),
         "/role" => super::role::command(app, client, command_args(value)),
         "/tree" => super::tree::command(app),
+        "/review" => super::review::command(app, client, command_args(value)),
         "/thinking" => super::thinking::command(app, client, command_args(value)),
         "/log-level" => log_level_picker::open(app),
         "/debug" => crate::debug_console::toggle(app, client),

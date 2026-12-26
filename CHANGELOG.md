@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `/tree` shows the current session and its child subagent sessions as a tree
 - Internal URL schemes (`pr://`, `issue://`, `agent://`, `conflict://`) recognized by file tools via `vibe/core/tools/url_schemes.py`
 - Curated memory backend (`vibe/core/tools/memory.py`): project-scoped, file-backed store with retain/recall/delete and pluggable backend port
+- `/review [target]` injects a structured code review prompt (parallel reviewers, P0-P3 findings, ship/no-ship verdict)
+- Security tools module (`vibe/core/tools/security.py`): pattern-based security_scan for common anti-patterns
+- Web search chain (`vibe/core/tools/web_search_chain.py`): multi-provider search with OSV/CISA KEV vuln lookups
+- Stream rules engine (`vibe/core/tools/stream_rules.py`): dormant regex rules with remind/abort/rewrite actions
 
 ## [3.2.9] - 2026-12-23
 

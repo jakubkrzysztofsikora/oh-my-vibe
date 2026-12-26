@@ -17,18 +17,18 @@ Extend this Mistral Vibe fork with the useful capabilities of Oh My Pi while pre
 - [~] S8 — DAP debugger tool. **Foundation done**: `dap_enabled` config flag. DAP client and tool integration remain.
 - [~] S9 — curated memory tools. **Done**: `memory.py` backend (LocalMemoryStore, pluggable port). Tool registration remains.
 - [ ] S10 — Advisor (second model per turn, nit/concern/blocker note cards) and Agent Hub (Alt+A roster, steering, revive/kill).
-- [ ] S11 — `/review` with P0–P3, confidence and verdict; `/annotate` line-pinned notes.
-- [~] S12 — time-traveling stream rules. **Foundation done**: `stream_rules_enabled` config flag. Stream processing remains.
+- [~] S11 — `/review` with P0–P3, confidence and verdict. **Done**: `/review` command injects structured review prompt. `/annotate` remains.
+- [~] S12 — time-traveling stream rules. **Done**: `stream_rules.py` engine (remind/abort/rewrite). Stream integration remains.
 - [ ] S13 — collab/share/stream/record (relay, link and QR, read-only/read-write, client-side sealed frames). **Blocked pending explicit security design review; opt-in only.**
 - [~] S14 — eval cells. **Foundation done**: `eval_cells_enabled` config flag. Kernel management remains.
 - [ ] S15 — browser/computer tools. **Blocked pending explicit security design review and approval gating; opt-in only.**
-- [~] S16 — multi-provider `web_search` plus NVD/OSV/CISA KEV lookups. **Foundation done**: `web_search_providers_enabled` config flag. Provider chain remains.
+- [~] S16 — multi-provider `web_search` plus NVD/OSV/CISA KEV lookups. **Done**: `web_search_chain.py` (gh search, OSV, CISA KEV). Provider chain expansion remains.
 - [x] S17 — config importers for `CLAUDE.md`, `.clinerules`, `.cursor/rules`, and `.github/copilot-instructions.md`, with AGENTS.md trust gating and byte budget. Defer Codex/opencode config layers as a larger ADR-0005 change.
 - [x] S18 — symbol presets (unicode/nerd/ascii). Central `ui::symbols` module with preset-aware glyphs, wired to `symbol_preset` config.
 - [x] S19 — metadata-driven shell completions (bash/zsh/fish from the live command registry). `omv --completions <shell>` generates scripts.
 - [x] S20 — session tree view (`/tree`). Shows current session + child subagents.
 - [~] S21 — internal URL schemes (`pr://`, `issue://`, `agent://`, `conflict://`) inside file tools. **Done**: `url_schemes.py` resolver module. Tool integration remains.
-- [~] S22 — setting-gated `security_scan`, `generate_image`, and GitHub tools. **Foundation done**: `security_tools_enabled` config flag. Tool implementations remain.
+- [~] S22 — setting-gated `security_scan`, `generate_image`, and GitHub tools. **Done**: `security.py` (pattern-based scan, image stub). Tool registration remains.
 - [ ] S23 — plugins marketplace and provider expansion; Mistral remains the default.
 - [x] S24 — reasoning-core native sidecar. `reasoning_core_enabled` auto-starts the Mamba-3 scoring sidecar via `rc sidecar --port`. RAM-based model sizing (`reasoning_core_mamba_size`: auto/893m/1.5b, auto picks 1.5b at >=8GB available). Copilot mode (`reasoning_core_copilot_mode`). At most one sidecar per machine; an already-running sidecar is reused. Requires the `reasoning-core` package with the `rc` CLI installed.
 
