@@ -19,6 +19,7 @@ from vibe.core.config.harness_files._paths import (
 from vibe.core.paths import (
     AGENTS_MD_FILENAME,
     AGENTS_MD_MAX_BYTES,
+    IMPORTED_INSTRUCTION_FILENAMES,
     LOCAL_MANAGED_HOOKS_DIR,
     LOCAL_MANAGED_HOOKS_FILE,
     VIBE_HOME,
@@ -384,6 +385,10 @@ class HarnessFilesManager:
     ) -> list[tuple[Path, str]]:
         """Walk up from start toward stop, collecting non-empty AGENTS.md files.
 
+        Also reads rival tools' instruction files (CLAUDE.md, .clinerules,
+        .cursor/rules, .github/copilot-instructions.md) with the same trust
+        gating and byte budget (S17 config importers).
+
         Returns ``(directory, content)`` pairs ordered outermost-first.
         When ``stop_inclusive`` is True the stop directory is included in the
         walk; when False the walk stops before reaching it.
@@ -396,13 +401,14 @@ class HarnessFilesManager:
         while True:
             if current == stop and not stop_inclusive:
                 break
-            path = current / AGENTS_MD_FILENAME
-            try:
-                stripped = read_safe(path).text.strip()
-                if stripped:
-                    docs.append((current, stripped))
-            except (FileNotFoundError, OSError):
-                pass
+            for filename in (AGENTS_MD_FILENAME, *IMPORTED_INSTRUCTION_FILENAMES):
+                path = current / filename
+                try:
+                    stripped = read_safe(path).text.strip()
+                    if stripped:
+                        docs.append((current, stripped))
+                except (FileNotFoundError, OSError):
+                    pass
             if current == stop:
                 break
             parent = current.parent

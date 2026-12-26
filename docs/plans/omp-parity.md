@@ -23,7 +23,7 @@ Extend this Mistral Vibe fork with the useful capabilities of Oh My Pi while pre
 - [~] S14 — eval cells. **Foundation done**: `eval_cells_enabled` config flag. Kernel management remains.
 - [ ] S15 — browser/computer tools. **Blocked pending explicit security design review and approval gating; opt-in only.**
 - [~] S16 — multi-provider `web_search` plus NVD/OSV/CISA KEV lookups. **Foundation done**: `web_search_providers_enabled` config flag. Provider chain remains.
-- [ ] S17 — config importers for `CLAUDE.md`, `.clinerules`, `.cursor/rules`, and `.github/copilot-instructions.md`, with AGENTS.md trust gating and byte budget. Defer Codex/opencode config layers as a larger ADR-0005 change.
+- [x] S17 — config importers for `CLAUDE.md`, `.clinerules`, `.cursor/rules`, and `.github/copilot-instructions.md`, with AGENTS.md trust gating and byte budget. Defer Codex/opencode config layers as a larger ADR-0005 change.
 - [~] S18 — symbol presets (unicode/nerd/ascii). **Foundation done**: `symbol_preset` config flag. Symbol substitution remains.
 - [ ] S19 — metadata-driven shell completions (bash/zsh/fish from the live command registry).
 - [ ] S20 — session tree view (`/tree`).
