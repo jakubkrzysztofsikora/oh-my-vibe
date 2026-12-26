@@ -51,6 +51,10 @@ fn yes() -> bool {
     true
 }
 
+fn default_symbol_preset() -> String {
+    "unicode".to_owned()
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ConfigView {
@@ -92,6 +96,23 @@ pub struct ConfigView {
     /// Absent on an older server: no named model roles, per ADR 0014.
     #[serde(default)]
     pub model_roles: std::collections::HashMap<String, String>,
+    /// S7-S22 feature flags; all default off on older servers, per ADR 0014.
+    #[serde(default)]
+    pub lsp_enabled: bool,
+    #[serde(default)]
+    pub dap_enabled: bool,
+    #[serde(default)]
+    pub memory_enabled: bool,
+    #[serde(default)]
+    pub stream_rules_enabled: bool,
+    #[serde(default)]
+    pub eval_cells_enabled: bool,
+    #[serde(default)]
+    pub web_search_providers_enabled: bool,
+    #[serde(default = "default_symbol_preset")]
+    pub symbol_preset: String,
+    #[serde(default)]
+    pub security_tools_enabled: bool,
     /// Absent on an older server: completion stays on, per ADR 0014.
     #[serde(default = "yes")]
     pub enable_file_autocomplete: bool,

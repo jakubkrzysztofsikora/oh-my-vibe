@@ -994,6 +994,38 @@ class VibeConfigSchema(ConfigSchema):  # noqa: PLR0904 - the effective config re
             '"smol" = "mistral-small". Switch with /role <name>.'
         ),
     )
+    # S7: LSP tool enabled.
+    lsp_enabled: Annotated[bool, WithReplaceMerge()] = Field(
+        default=False, description="Enable the LSP tool for diagnostics, symbols, and renames."
+    )
+    # S8: DAP debugger tool enabled.
+    dap_enabled: Annotated[bool, WithReplaceMerge()] = Field(
+        default=False, description="Enable the DAP debugger tool (lldb-dap/dlv/debugpy)."
+    )
+    # S9: Curated memory tools enabled.
+    memory_enabled: Annotated[bool, WithReplaceMerge()] = Field(
+        default=False, description="Enable curated memory tools (retain/recall/reflect/learn)."
+    )
+    # S12: Time-traveling stream rules enabled.
+    stream_rules_enabled: Annotated[bool, WithReplaceMerge()] = Field(
+        default=False, description="Enable time-traveling stream rules (mid-token abort and retry)."
+    )
+    # S14: Eval cells enabled.
+    eval_cells_enabled: Annotated[bool, WithReplaceMerge()] = Field(
+        default=False, description="Enable persistent Python/JS eval cells with tool re-entry."
+    )
+    # S16: Multi-provider web search enabled.
+    web_search_providers_enabled: Annotated[bool, WithReplaceMerge()] = Field(
+        default=False, description="Enable multi-provider web_search with NVD/OSV/KEV lookups."
+    )
+    # S18: Symbol preset (unicode/nerd/ascii).
+    symbol_preset: Annotated[str, WithReplaceMerge()] = Field(
+        default="unicode", description="Symbol preset for UI glyphs: unicode, nerd, or ascii."
+    )
+    # S22: Setting-gated security tools.
+    security_tools_enabled: Annotated[bool, WithReplaceMerge()] = Field(
+        default=False, description="Enable security_scan, generate_image, and GitHub tools."
+    )
     # Other names for catalog models (model ID -> names), populated at runtime
     # by the model catalog layer: a pin on one of them selects that model.
     catalog_model_aliases: Annotated[dict[str, list[str]], WithReplaceMerge()] = Field(

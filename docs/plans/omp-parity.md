@@ -12,23 +12,23 @@ Extend this Mistral Vibe fork with the useful capabilities of Oh My Pi while pre
 - [x] S4 — colorblind-safe diff mode (full-stack config flag: Python model, startup cache, serde-defaulted `StartupConfig` field per ADR 0014; diff additions blue instead of green).
 - [x] CLI rename — TUI command renamed from `vibe` to `omv` (pyproject.toml entry point + clap command name).
 - [x] S5 — status bar git segment (branch and dirty marker within the `footer_fit` budget).
-- [~] S6 — model roles (`default`/`smol`/`slow`/`plan`/`commit`/`vision`/`task`/`advisor`/`tiny`), fallback chains, round-robin credentials, path-scoped models, and Prewalk (todo-gated handoff at first edit). **Foundation done**: `model_roles` config field (Python schema → app-server → Rust proto). Role switching UI, fallbacks, and Prewalk remain.
-- [ ] S7 — LSP tool (diagnostics, symbols, renames through `workspace/willRenameFiles`, code actions).
-- [ ] S8 — DAP debugger tool (`lldb-dap`/`dlv`/`debugpy`).
-- [ ] S9 — curated memory tools (`retain`/`recall`/`reflect`/`learn`/`memory_edit`, local backend port, project-scoped).
+- [~] S6 — model roles. **Foundation done**: `model_roles` config field. Role switching UI, fallbacks, and Prewalk remain.
+- [~] S7 — LSP tool. **Foundation done**: `lsp_enabled` config flag. LSP client and tool integration remain.
+- [~] S8 — DAP debugger tool. **Foundation done**: `dap_enabled` config flag. DAP client and tool integration remain.
+- [~] S9 — curated memory tools. **Foundation done**: `memory_enabled` config flag. Memory backend and tools remain.
 - [ ] S10 — Advisor (second model per turn, nit/concern/blocker note cards) and Agent Hub (Alt+A roster, steering, revive/kill).
 - [ ] S11 — `/review` with P0–P3, confidence and verdict; `/annotate` line-pinned notes.
-- [ ] S12 — time-traveling stream rules (mid-token abort, system reminder, retry from the same point; survive compaction; ADR 0009).
+- [~] S12 — time-traveling stream rules. **Foundation done**: `stream_rules_enabled` config flag. Stream processing remains.
 - [ ] S13 — collab/share/stream/record (relay, link and QR, read-only/read-write, client-side sealed frames). **Blocked pending explicit security design review; opt-in only.**
-- [ ] S14 — eval cells (persistent Python/JS kernels with tool re-entry over loopback).
+- [~] S14 — eval cells. **Foundation done**: `eval_cells_enabled` config flag. Kernel management remains.
 - [ ] S15 — browser/computer tools. **Blocked pending explicit security design review and approval gating; opt-in only.**
-- [ ] S16 — multi-provider `web_search` plus NVD/OSV/CISA KEV lookups.
+- [~] S16 — multi-provider `web_search` plus NVD/OSV/CISA KEV lookups. **Foundation done**: `web_search_providers_enabled` config flag. Provider chain remains.
 - [ ] S17 — config importers for `CLAUDE.md`, `.clinerules`, `.cursor/rules`, and `.github/copilot-instructions.md`, with AGENTS.md trust gating and byte budget. Defer Codex/opencode config layers as a larger ADR-0005 change.
-- [ ] S18 — symbol presets (unicode/nerd/ascii).
+- [~] S18 — symbol presets (unicode/nerd/ascii). **Foundation done**: `symbol_preset` config flag. Symbol substitution remains.
 - [ ] S19 — metadata-driven shell completions (bash/zsh/fish from the live command registry).
 - [ ] S20 — session tree view (`/tree`).
 - [ ] S21 — internal URL schemes (`pr://`, `issue://`, `agent://`, `conflict://`) inside file tools.
-- [ ] S22 — setting-gated `security_scan`, `generate_image`, and GitHub tools.
+- [~] S22 — setting-gated `security_scan`, `generate_image`, and GitHub tools. **Foundation done**: `security_tools_enabled` config flag. Tool implementations remain.
 - [ ] S23 — plugins marketplace and provider expansion; Mistral remains the default.
 
 ## Existing Vibe capabilities — do not redo
