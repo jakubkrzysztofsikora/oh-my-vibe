@@ -30,7 +30,7 @@ pub enum OutputFormat {
 /// Each option `overrides_with` itself, so a repeated flag keeps its last
 /// value instead of failing the parse; the `mcp` subcommands stay strict.
 #[derive(Parser, Debug)]
-#[command(name = "omv", bin_name = "omv", version = env!("CARGO_PKG_VERSION"), disable_version_flag = true, about = "Run the Mistral Vibe interactive CLI", after_help = "Commands:\n  update         Check for a Vibe update now (same as --check-upgrade).")]
+#[command(name = "omv", bin_name = "omv", version = env!("CARGO_PKG_VERSION"), disable_version_flag = true, about = "Run the Oh My Vibe interactive CLI", after_help = "Commands:\n  update         Check for a Vibe update now (same as --check-upgrade).")]
 pub struct Cli {
     #[command(subcommand)]
     pub command: Option<CliCommand>,
@@ -286,7 +286,7 @@ pub enum CliCommand {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true, hide = true)]
         rest: Vec<String>,
     },
-    /// Sign out of Mistral Vibe and clear stored credentials.
+    /// Sign out of Oh My Vibe and clear stored credentials.
     Logout,
     /// Serve many headless runs over JSON-RPC on stdin and stdout (experimental).
     #[command(hide = true)]

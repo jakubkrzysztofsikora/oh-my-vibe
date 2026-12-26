@@ -15,7 +15,7 @@ use crate::common::self_exec::self_command;
 pub const CTRL_D: &[u8] = b"\x04";
 pub const CTRL_Z: &[u8] = b"\x1a";
 pub const CTRL_G: &[u8] = b"\x07";
-pub const SUSPEND_HINT: &[u8] = b"Mistral Vibe has been suspended";
+pub const SUSPEND_HINT: &[u8] = b"Oh My Vibe has been suspended";
 const DA1: &[u8] = b"\x1b[c";
 const DA1_REPLY: &[u8] = b"\x1b[?62;22c";
 /// The e2e harness's frozen `now` (config.py REPLAY_NOW_MS).

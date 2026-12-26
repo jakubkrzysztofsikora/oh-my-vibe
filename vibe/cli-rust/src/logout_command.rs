@@ -31,11 +31,11 @@ pub struct LogoutResponse {
 pub fn cli_message(response: &LogoutResponse) -> String {
     match (response.signed_out, response.env_var_still_set.as_deref()) {
         (true, None) => {
-            "Signed out of Mistral Vibe. Run \"omv\" or \"omv --setup\" to sign in again."
+            "Signed out of Oh My Vibe. Run \"omv\" or \"omv --setup\" to sign in again."
                 .to_owned()
         }
         (true, Some(env_var)) => format!(
-            "Cleared stored Mistral Vibe credentials, but {env_var} is still set in your shell environment. Run \"unset {env_var}\" to finish signing out."
+            "Cleared stored Oh My Vibe credentials, but {env_var} is still set in your shell environment. Run \"unset {env_var}\" to finish signing out."
         ),
         (false, Some(env_var)) => format!(
             "No stored credentials to clear, but {env_var} is set in your shell environment. Run \"unset {env_var}\" to sign out."
@@ -57,7 +57,7 @@ pub fn tui_message(response: &LogoutResponse) -> String {
 /// Format an RPC error from `setup/logout`, handling old-server skew cleanly.
 pub fn error_message(error: &RpcError) -> String {
     if is_method_not_found(error) {
-        return "Sign-out is unavailable: update the Mistral Vibe CLI and app-server.".to_owned();
+        return "Sign-out is unavailable: update the Oh My Vibe CLI and app-server.".to_owned();
     }
     format!("Failed to sign out: {}", error.message)
 }

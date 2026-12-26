@@ -15,7 +15,7 @@ use crate::utils::history_persist::Persister;
 
 pub const SETUP_CANCELLED: &str = "Setup cancelled. See you next time!";
 pub const SETUP_COMPLETE: &str =
-    "Setup complete 🎉. Run \"omv\" to start using the Mistral Vibe CLI.";
+    "Setup complete 🎉. Run \"omv\" to start using the Oh My Vibe CLI.";
 
 /// Which credential a completed wizard run persisted.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -176,7 +176,7 @@ pub fn print_pre_tui_warning(
 pub fn setup_unavailable_message(detail: &str) -> String {
     format!(
         "\nSetup is unavailable: {detail}.\n\
-         Update the Mistral Vibe CLI and app-server, then run setup again.\n"
+         Update the Oh My Vibe CLI and app-server, then run setup again.\n"
     )
 }
 

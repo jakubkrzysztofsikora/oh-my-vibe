@@ -26,7 +26,7 @@ use self::context::OnboardingContext;
 use crate::setup::auth::rpc::SetupStatus;
 
 /// The welcome screen's typing-animation text.
-pub const WELCOME_TEXT: &str = "Welcome to Mistral Vibe - Let's get you started!";
+pub const WELCOME_TEXT: &str = "Welcome to Oh My Vibe - Let's get you started!";
 
 pub use crate::setup::auth::tenant_picker::TenantPicker;
 

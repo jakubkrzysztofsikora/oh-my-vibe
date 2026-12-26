@@ -29,7 +29,7 @@ pub(super) fn draw(
     // provider it belongs to.
     let mistral = provider.name == "mistral";
     let help_name = if mistral {
-        "Mistral Vibe"
+        "Oh My Vibe"
     } else {
         "your provider"
     };

@@ -24,7 +24,7 @@ pub(super) fn suspend_once(
         let mut out = std::io::stdout();
         let _ = writeln!(
             out,
-            "Mistral Vibe has been suspended. Run fg to bring Mistral Vibe back."
+            "Oh My Vibe has been suspended. Run fg to bring Oh My Vibe back."
         );
         let _ = out.flush();
     }

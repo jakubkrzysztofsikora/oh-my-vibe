@@ -123,7 +123,7 @@ fn auth_method_selection_excludes_borders_cat_and_arrow_marker() {
     let mut app = App::default();
     let mut wizard = make_wizard(Screen::AuthMethod);
     let (copied, terminal) = drag_full_screen(&mut app, &mut wizard);
-    assert!(copied.contains("Welcome to Mistral Vibe"), "{copied}");
+    assert!(copied.contains("Welcome to Oh My Vibe"), "{copied}");
     assert!(copied.contains("Launch browser"), "{copied}");
     assert!(copied.contains("Use an API key"), "{copied}");
     assert!(copied.contains("Recommended"), "{copied}");

@@ -65,7 +65,7 @@ fn logout_messages_cover_all_auth_states() {
         cleared_api_key: false,
         env_var_still_set: None,
     };
-    assert!(cli_message(&signed_out).contains("Signed out of Mistral Vibe"));
+    assert!(cli_message(&signed_out).contains("Signed out of Oh My Vibe"));
 
     let signed_out_with_env = LogoutResponse {
         signed_out: true,
@@ -74,7 +74,7 @@ fn logout_messages_cover_all_auth_states() {
         env_var_still_set: Some("MISTRAL_API_KEY".into()),
     };
     let msg = cli_message(&signed_out_with_env);
-    assert!(msg.contains("Cleared stored Mistral Vibe credentials"));
+    assert!(msg.contains("Cleared stored Oh My Vibe credentials"));
     assert!(msg.contains("unset MISTRAL_API_KEY"));
 
     let env_only = LogoutResponse {

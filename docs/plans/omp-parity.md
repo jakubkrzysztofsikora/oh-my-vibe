@@ -2,7 +2,7 @@
 
 ## Goal
 
-Extend this Mistral Vibe fork with the useful capabilities of Oh My Pi while preserving Vibe's Mistral-native, safety-first, thin-client architecture: a Rust Ratatui TUI over the Python app server (ADR 0002/0016). Work slice-by-slice: implement, run narrow tests, perform an adversarial review, fix findings, run relevant suites, update `CHANGELOG.md`, commit, and mark the slice done here.
+Extend this Oh My Vibe fork with the useful capabilities of Oh My Pi while preserving Vibe's Mistral-native, safety-first, thin-client architecture: a Rust Ratatui TUI over the Python app server (ADR 0002/0016). Work slice-by-slice: implement, run narrow tests, perform an adversarial review, fix findings, run relevant suites, update `CHANGELOG.md`, commit, and mark the slice done here.
 
 ## Status
 
@@ -12,24 +12,24 @@ Extend this Mistral Vibe fork with the useful capabilities of Oh My Pi while pre
 - [x] S4 — colorblind-safe diff mode (full-stack config flag: Python model, startup cache, serde-defaulted `StartupConfig` field per ADR 0014; diff additions blue instead of green).
 - [x] CLI rename — TUI command renamed from `vibe` to `omv` (pyproject.toml entry point + clap command name).
 - [x] S5 — status bar git segment (branch and dirty marker within the `footer_fit` budget).
-- [~] S6 — model roles. **Done**: `model_roles` config field + `/role <name>` command for session-scoped role switching. Fallback chains, round-robin credentials, path-scoped models, and Prewalk remain.
-- [~] S7 — LSP tool. **Done**: `lsp.py` client (JSON-RPC stdio, server detection, diagnostics/symbols). Full 14-op integration remains.
-- [~] S8 — DAP debugger tool. **Done**: `dap.py` client (breakpoints, stack traces, stepping). Full 28-op integration remains.
-- [~] S9 — curated memory tools. **Done**: `memory.py` backend (LocalMemoryStore, pluggable port). Tool registration remains.
-- [~] S10 — Advisor and Agent Hub. **Done**: `/advisor` toggle + `/hub` roster command. Advisor model integration remains.
-- [~] S11 — `/review` with P0–P3, confidence and verdict. **Done**: `/review` command injects structured review prompt. `/annotate` remains.
-- [~] S12 — time-traveling stream rules. **Done**: `stream_rules.py` engine (remind/abort/rewrite). Stream integration remains.
+- [ ] S6 — model roles. Foundation: `model_roles` config field + `/role <name>` command. Fallback chains, round-robin credentials, path-scoped models, and Prewalk remain.
+- [ ] S7 — LSP tool. Foundation: `lsp.py` client (JSON-RPC stdio, server detection, diagnostics/symbols). Full 14-op integration remains.
+- [ ] S8 — DAP debugger tool. Foundation: `dap.py` client (breakpoints, stack traces, stepping). Full 28-op integration remains.
+- [ ] S9 — curated memory tools. Foundation: `memory.py` backend (LocalMemoryStore, pluggable port). Tool registration remains.
+- [ ] S10 — Advisor and Agent Hub. Foundation: `/advisor` toggle + `/hub` roster command. Advisor model integration remains.
+- [ ] S11 — `/review` with P0–P3, confidence and verdict. Foundation: `/review` command injects structured review prompt. `/annotate` remains.
+- [ ] S12 — time-traveling stream rules. Foundation: `stream_rules.py` engine (remind/abort/rewrite). Stream integration remains.
 - [ ] S13 — collab/share/stream/record (relay, link and QR, read-only/read-write, client-side sealed frames). **Blocked pending explicit security design review; opt-in only.**
-- [~] S14 — eval cells. **Done**: `eval_cells.py` (persistent Python kernels). Tool re-entry bridge remains.
+- [ ] S14 — eval cells. Foundation: `eval_cells.py` (persistent Python kernels with restricted sandbox). Tool re-entry bridge remains.
 - [ ] S15 — browser/computer tools. **Blocked pending explicit security design review and approval gating; opt-in only.**
-- [~] S16 — multi-provider `web_search` plus NVD/OSV/CISA KEV lookups. **Done**: `web_search_chain.py` (gh search, OSV, CISA KEV). Provider chain expansion remains.
+- [ ] S16 — multi-provider `web_search` plus NVD/OSV/CISA KEV lookups. Foundation: `web_search_chain.py` (gh search, OSV, CISA KEV). Provider chain expansion remains.
 - [x] S17 — config importers for `CLAUDE.md`, `.clinerules`, `.cursor/rules`, and `.github/copilot-instructions.md`, with AGENTS.md trust gating and byte budget. Defer Codex/opencode config layers as a larger ADR-0005 change.
 - [x] S18 — symbol presets (unicode/nerd/ascii). Central `ui::symbols` module with preset-aware glyphs, wired to `symbol_preset` config.
 - [x] S19 — metadata-driven shell completions (bash/zsh/fish from the live command registry). `omv --completions <shell>` generates scripts.
 - [x] S20 — session tree view (`/tree`). Shows current session + child subagents.
-- [~] S21 — internal URL schemes (`pr://`, `issue://`, `agent://`, `conflict://`) inside file tools. **Done**: `url_schemes.py` resolver module. Tool integration remains.
-- [~] S22 — setting-gated `security_scan`, `generate_image`, and GitHub tools. **Done**: `security.py` (pattern-based scan, image stub). Tool registration remains.
-- [~] S23 — plugins marketplace. **Done**: `marketplace.py` client + `/marketplace` command. Provider expansion remains; Mistral remains the default.
+- [ ] S21 — internal URL schemes (`pr://`, `issue://`, `agent://`, `conflict://`) inside file tools. Foundation: `url_schemes.py` resolver module. Tool integration remains.
+- [ ] S22 — setting-gated `security_scan`, `generate_image`, and GitHub tools. Foundation: `security.py` (pattern-based scan, image stub). Tool registration remains.
+- [ ] S23 — plugins marketplace. Foundation: `marketplace.py` client + `/marketplace` command. Provider expansion remains; Mistral remains the default.
 - [x] S24 — reasoning-core native sidecar. `reasoning_core_enabled` auto-starts the Mamba-3 scoring sidecar via `rc sidecar --port`. RAM-based model sizing (`reasoning_core_mamba_size`: auto/893m/1.5b, auto picks 1.5b at >=8GB available). Copilot mode (`reasoning_core_copilot_mode`). At most one sidecar per machine; an already-running sidecar is reused. Requires the `reasoning-core` package with the `rc` CLI installed.
 
 ## Existing Vibe capabilities — do not redo

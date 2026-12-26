@@ -84,7 +84,7 @@ pub fn draw(app: &mut App, wizard: &mut OnboardingState, f: &mut Frame, area: Re
                 f,
                 area,
                 auth_selected,
-                "Welcome to Mistral Vibe",
+                "Welcome to Oh My Vibe",
                 "Choose your sign in method",
                 Cow::Borrowed(options::auth_opts(offers_device_option, device_flow)),
                 &chat_frame,
