@@ -215,6 +215,7 @@ fn apply_ready(
         .set_enabled(startup::read_enable_user_hints(&runtime));
     app.view.collapse_turn_details = startup::read_collapse_turn_details(&runtime);
     crate::ui::theme::set_colorblind_mode(startup::read_colorblind_mode(&runtime));
+    crate::ui::symbols::set_preset(&startup::read_symbol_preset(&runtime));
     app.quit.ask_confirmation_on_exit = startup::read_ask_confirmation_on_exit(&runtime);
     // Later picker resumes resend this config, so it must keep naming the
     // settled worktree, not the checkout the run started in. Parking must land
@@ -395,6 +396,7 @@ pub fn apply_runtime_value(app: &mut App, runtime: &Value) {
     }
     app.view.collapse_turn_details = collapse;
     crate::ui::theme::set_colorblind_mode(startup::read_colorblind_mode(runtime));
+    crate::ui::symbols::set_preset(&startup::read_symbol_preset(runtime));
     app.quit.ask_confirmation_on_exit = startup::read_ask_confirmation_on_exit(runtime);
     crate::vim::apply_runtime(app, runtime);
     let show_thinking = startup::read_show_thinking_nodes(runtime);

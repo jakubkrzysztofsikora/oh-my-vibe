@@ -126,6 +126,11 @@ pub fn read_colorblind_mode(result: &Value) -> bool {
     config(result).colorblind_mode
 }
 
+/// The symbol preset for UI glyphs (config `symbol_preset`).
+pub fn read_symbol_preset(result: &Value) -> String {
+    config(result).symbol_preset.clone()
+}
+
 /// Whether Ctrl+D asks for a second press (config `ask_confirmation_on_exit`).
 pub fn read_ask_confirmation_on_exit(result: &Value) -> bool {
     config(result).ask_confirmation_on_exit
