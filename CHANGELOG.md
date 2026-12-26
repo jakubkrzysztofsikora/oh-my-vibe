@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `/role <name>` switches the active model to a named role from `model_roles` config (session-scoped); bare `/role` lists available roles
 - `/tree` shows the current session and its child subagent sessions as a tree
 - Internal URL schemes (`pr://`, `issue://`, `agent://`, `conflict://`) recognized by file tools via `vibe/core/tools/url_schemes.py`
+- Curated memory backend (`vibe/core/tools/memory.py`): project-scoped, file-backed store with retain/recall/delete and pluggable backend port
 
 ## [3.2.9] - 2026-12-23
 

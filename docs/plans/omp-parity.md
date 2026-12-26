@@ -15,7 +15,7 @@ Extend this Mistral Vibe fork with the useful capabilities of Oh My Pi while pre
 - [~] S6 — model roles. **Done**: `model_roles` config field + `/role <name>` command for session-scoped role switching. Fallback chains, round-robin credentials, path-scoped models, and Prewalk remain.
 - [~] S7 — LSP tool. **Foundation done**: `lsp_enabled` config flag. LSP client and tool integration remain.
 - [~] S8 — DAP debugger tool. **Foundation done**: `dap_enabled` config flag. DAP client and tool integration remain.
-- [~] S9 — curated memory tools. **Foundation done**: `memory_enabled` config flag. Memory backend and tools remain.
+- [~] S9 — curated memory tools. **Done**: `memory.py` backend (LocalMemoryStore, pluggable port). Tool registration remains.
 - [ ] S10 — Advisor (second model per turn, nit/concern/blocker note cards) and Agent Hub (Alt+A roster, steering, revive/kill).
 - [ ] S11 — `/review` with P0–P3, confidence and verdict; `/annotate` line-pinned notes.
 - [~] S12 — time-traveling stream rules. **Foundation done**: `stream_rules_enabled` config flag. Stream processing remains.
