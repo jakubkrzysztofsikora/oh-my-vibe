@@ -335,9 +335,20 @@ def test_subagent_limits_reject_non_positive_values(setting: dict[str, object]) 
 
 def test_built_in_models_carry_the_sourced_values() -> None:
     # A typo in a price, level set, or window would otherwise ship silently.
-    from vibe.core.config.vibe_schema import DEFAULT_ACTIVE_MODEL_CONFIG, DEFAULT_MODELS
+    from vibe.core.config.vibe_schema import (
+        DEFAULT_ACTIVE_MODEL_CONFIG,
+        DEFAULT_MODELS,
+        DEFAULT_PROVIDERS,
+    )
 
-    assert DEFAULT_MODELS == [DEFAULT_ACTIVE_MODEL_CONFIG]
+    # The Mistral default leads; extra built-ins (e.g. the Venice catalogue)
+    # follow it and each must name a configured provider.
+    assert DEFAULT_MODELS[0] == DEFAULT_ACTIVE_MODEL_CONFIG
+    provider_names = {provider.name for provider in DEFAULT_PROVIDERS}
+    for model in DEFAULT_MODELS:
+        assert model.provider in provider_names, model.alias
+        assert model.alias, model.name
+    assert len({model.alias for model in DEFAULT_MODELS}) == len(DEFAULT_MODELS)
     large = DEFAULT_ACTIVE_MODEL_CONFIG
     assert (large.name, large.alias) == ("mistral-large-4-0", "mistral-large-4-0")
     assert large.display_name == "Mistral Large 4"
