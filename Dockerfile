@@ -15,8 +15,9 @@ RUN uv python install 3.12 \
 
 FROM python:3.12-slim-bookworm AS runtime
 
-# Install uv pinned to the same version as the builder.
-RUN curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/bin sh -s -- 0.11.17
+# uv comes from the builder stage: the slim runtime image has no curl, and a
+# `curl | sh` pipeline would mask that failure behind the shell's exit status.
+COPY --from=build /root/.local/bin/uv /usr/local/bin/uv
 ENV PATH="/opt/skuba-vibe/.venv/bin:/usr/local/bin:${PATH}" \
     VIBE_SKIP_RUST_TUI=1
 WORKDIR /opt/skuba-vibe
