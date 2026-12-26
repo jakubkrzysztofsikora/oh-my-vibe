@@ -16,7 +16,7 @@ pub const INVOCATION_BIN_ENV: &str = "VIBE_INVOCATION_BIN";
 /// How the CLI was invoked, used when constructing commands that re-launch Vibe.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Invocation {
-    /// Bare command name (such as `"vibe"`) or absolute executable path.
+    /// Bare command name (such as `"omv"`) or absolute executable path.
     pub program: String,
     /// Original CLI arguments after `argv[0]`, preserved so resume commands keep
     /// the caller's flag order and spelling when runtime state has not diverged.
@@ -25,7 +25,7 @@ pub struct Invocation {
 
 impl Default for Invocation {
     fn default() -> Self {
-        Self::new("vibe")
+        Self::new("omv")
     }
 }
 
