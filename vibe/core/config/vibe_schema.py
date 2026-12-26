@@ -996,39 +996,47 @@ class VibeConfigSchema(ConfigSchema):  # noqa: PLR0904 - the effective config re
     )
     # S7: LSP tool enabled.
     lsp_enabled: Annotated[bool, WithReplaceMerge()] = Field(
-        default=False, description="Enable the LSP tool for diagnostics, symbols, and renames."
+        default=True,
+        description="Enable the LSP tool for diagnostics, symbols, and renames.",
     )
     # S8: DAP debugger tool enabled.
     dap_enabled: Annotated[bool, WithReplaceMerge()] = Field(
-        default=False, description="Enable the DAP debugger tool (lldb-dap/dlv/debugpy)."
+        default=True, description="Enable the DAP debugger tool (lldb-dap/dlv/debugpy)."
     )
     # S9: Curated memory tools enabled.
     memory_enabled: Annotated[bool, WithReplaceMerge()] = Field(
-        default=False, description="Enable curated memory tools (retain/recall/reflect/learn)."
+        default=True,
+        description="Enable curated memory tools (retain/recall/reflect/learn).",
     )
     # S12: Time-traveling stream rules enabled.
     stream_rules_enabled: Annotated[bool, WithReplaceMerge()] = Field(
-        default=False, description="Enable time-traveling stream rules (mid-token abort and retry)."
+        default=False,
+        description="Enable time-traveling stream rules (mid-token abort and retry).",
     )
     # S14: Eval cells enabled.
     eval_cells_enabled: Annotated[bool, WithReplaceMerge()] = Field(
-        default=False, description="Enable persistent Python/JS eval cells with tool re-entry."
+        default=True,
+        description="Enable persistent Python/JS eval cells with tool re-entry.",
     )
     # S16: Multi-provider web search enabled.
     web_search_providers_enabled: Annotated[bool, WithReplaceMerge()] = Field(
-        default=False, description="Enable multi-provider web_search with NVD/OSV/KEV lookups."
+        default=True,
+        description="Enable multi-provider web_search with NVD/OSV/KEV lookups.",
     )
     # S18: Symbol preset (unicode/nerd/ascii).
     symbol_preset: Annotated[str, WithReplaceMerge()] = Field(
-        default="unicode", description="Symbol preset for UI glyphs: unicode, nerd, or ascii."
+        default="unicode",
+        description="Symbol preset for UI glyphs: unicode, nerd, or ascii.",
     )
     # S22: Setting-gated security tools.
     security_tools_enabled: Annotated[bool, WithReplaceMerge()] = Field(
-        default=False, description="Enable security_scan, generate_image, and GitHub tools."
-    )
-    # S24: reasoning-core native sidecar integration.
-    reasoning_core_enabled: Annotated[bool, WithReplaceMerge()] = Field(
         default=False,
+        description="Enable security_scan, generate_image, and GitHub tools.",
+    )
+    # S24: reasoning-core native sidecar integration; on by default so `omv`
+    # starts and reuses the sidecar without any user action.
+    reasoning_core_enabled: Annotated[bool, WithReplaceMerge()] = Field(
+        default=True,
         description="Enable reasoning-core pre-write containment sidecar (Mamba-3 SSM scoring).",
     )
     reasoning_core_copilot_mode: Annotated[bool, WithReplaceMerge()] = Field(
@@ -2279,6 +2287,23 @@ class VibeConfigSchema(ConfigSchema):  # noqa: PLR0904 - the effective config re
     _refuse_zero_threshold = field_validator("auto_compact_threshold", mode="before")(
         refuse_zero_auto_compact_threshold
     )
+
+    @model_validator(mode="after")
+    def _enabled_providers_are_known(self) -> VibeConfigSchema:
+        # `enabled_providers` selects from the summary registry in
+        # vibe/core/providers.py. A name the registry does not know would enable
+        # nothing, so it is reported where the user can fix it.
+        if not self.enabled_providers:
+            return self
+        from vibe.core.providers import KNOWN_PROVIDERS
+
+        known = {provider.id for provider in KNOWN_PROVIDERS}
+        unknown = [name for name in self.enabled_providers if name not in known]
+        if unknown:
+            raise ValueError(
+                "enabled_providers names unknown provider(s): " + ", ".join(unknown)
+            )
+        return self
 
     @model_validator(mode="after")
     def _leave_out_models_without_provider(self) -> VibeConfigSchema:

@@ -141,16 +141,16 @@ class ConfigView(ProtocolModel):
     # Named model roles mapping to model aliases; empty on older servers (ADR 0014).
     model_roles: dict[str, str] = Field(default_factory=dict)
     # S7-S22 feature flags; all default off on older servers (ADR 0014).
-    lsp_enabled: bool = False
-    dap_enabled: bool = False
-    memory_enabled: bool = False
+    lsp_enabled: bool = True
+    dap_enabled: bool = True
+    memory_enabled: bool = True
     stream_rules_enabled: bool = False
-    eval_cells_enabled: bool = False
-    web_search_providers_enabled: bool = False
+    eval_cells_enabled: bool = True
+    web_search_providers_enabled: bool = True
     symbol_preset: str = "unicode"
     security_tools_enabled: bool = False
     # S24: reasoning-core native sidecar; all default off on older servers (ADR 0014).
-    reasoning_core_enabled: bool = False
+    reasoning_core_enabled: bool = True
     reasoning_core_copilot_mode: bool = False
     reasoning_core_sidecar_port: int = 8765
     reasoning_core_mamba_size: str = "auto"

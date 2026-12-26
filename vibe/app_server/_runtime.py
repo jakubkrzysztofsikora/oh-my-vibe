@@ -3189,6 +3189,14 @@ class HarnessProcess:
                     self._session_api_key_policy(entrypoint),
                     connectors_capable=caps.connectors,
                 ),
+                # S22: security_scan is a setting-gated tool.
+                security_tools=config.security_tools_enabled,
+                # S7/S8/S9/S14/S16: each parity tool family follows its setting.
+                memory=config.memory_enabled,
+                lsp=config.lsp_enabled,
+                dap=config.dap_enabled,
+                eval_cells=config.eval_cells_enabled,
+                web_search_chain=config.web_search_providers_enabled,
             )
 
         def derive_config(  # noqa: PLR0914, PLR0915 - one cohesive config derivation

@@ -42,6 +42,10 @@ pub(super) fn run_command(
         "/review" => super::review::command(app, client, command_args(value)),
         "/advisor" => super::advisor::advisor_command(app, command_args(value)),
         "/hub" => super::advisor::hub_command(app),
+        "/annotate" => super::parity::annotate_command(app, command_args(value)),
+        "/prewalk" => super::parity::prewalk_command(app, command_args(value)),
+        "/director" => super::parity::director_command(app, command_args(value)),
+        "/fresh" => super::parity::fresh_command(app),
         "/marketplace" => {
             let url = command_args(value);
             crate::ui::notice::show_sticky(

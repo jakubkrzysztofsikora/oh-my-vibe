@@ -14,6 +14,7 @@ pub mod event;
 pub mod gate;
 pub mod login;
 pub mod logout;
+pub mod parity;
 pub mod provider_auth;
 mod raw;
 pub mod reply;

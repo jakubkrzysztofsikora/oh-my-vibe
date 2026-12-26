@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.4.2] - 2026-12-26
+
+### Fixed
+
+- `tests/app_server/backend_contract` runs again: the suite pins `accept-edits` in the config it loads, so the fork's `auto-approve` default no longer turns its approval-waiting fixtures into 10 s timeouts
+- `enabled_providers` now validates its provider ids against the registry instead of being an unused setting
+- `memory` stores under the session's workspace `.vibe/memory.jsonl`, not the scratchpad directory
+
+### Added
+
+- Parity tools wired into the Unified Harness as `vibe.*` tools: `lsp` (diagnostics, symbols), `dap` (breakpoint, stack, step_over, continue), `eval_cell` (persistent kernels), `web_search_chain` (search, OSV, CISA KEV), `security_scan`, `url_scheme`, `hashline` — each with its own setting (`lsp_enabled`, `dap_enabled`, `eval_cells_enabled`, `web_search_providers_enabled`, `security_tools_enabled`), and `memory` now follows `memory_enabled`
+- Composer predictions end to end: the Rust client asks the app server's `session/suggestPrompt` after a settled turn and shows the answer as ghost text (Alt+/ accepts, any other key clears)
+- `/annotate` (pinned notes carried into the next `/review`), `/prewalk`, `/director` (omp's `/vibe` mode) and `/fresh`
+- Provider registry grown to 69 known providers with `resolve_enabled_providers()`
+- Moshi microphone capture and speaker playback (`MoshiAudioIO`, optional `sounddevice`)
+- Tests for the parity tools, the provider registry and the composer prediction helpers
+
+### Changed
+
+- `lsp_enabled`, `dap_enabled`, `memory_enabled`, `eval_cells_enabled`, `web_search_providers_enabled` and `reasoning_core_enabled` default to on (the parity tools and the sidecar start without a config edit); `security_tools_enabled` stays off
+
 ## [3.4.1] - 2026-12-26
 
 ### Fixed

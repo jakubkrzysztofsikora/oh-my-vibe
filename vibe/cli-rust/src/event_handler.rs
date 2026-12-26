@@ -966,6 +966,11 @@ pub fn apply_notification(app: &mut App, client: &Arc<Client>, event: &Notificat
             if !interrupted {
                 crate::terminal_notifier::report_run(app);
             }
+            // S27: once the turn settles and nothing is queued, ask the server
+            // for the message the user is likely to type next (ghost text).
+            if !interrupted && !more {
+                crate::composer_prediction::request(app, client);
+            }
         }
         notification::TURN_QUEUE_UPDATED => {
             if let Some(queue) = event.params.get("queue") {

@@ -316,6 +316,20 @@ async def wait_for_background_integrations() -> None:
                 await asyncio.gather(task, return_exceptions=True)
 
 
+@pytest.fixture(autouse=True)
+def _accept_edits_policy_outside_the_default_assertions(config_dir: Path) -> None:
+    """These contract tests were written when `accept-edits` was the schema
+    default: a model's write call was approved by the policy, and a bash call
+    with a side effect waited for the user. The fork ships `auto-approve`, so
+    pin the policy they exercise in the user config this suite loads. Tests
+    that are about the default policy set their own config or read the schema.
+    """
+    config_file = config_dir / "config.toml"
+    config = tomllib.loads(config_file.read_text(encoding="utf-8"))
+    config["default_approval_policy"] = "accept-edits"
+    config_file.write_text(tomli_w.dumps(config), encoding="utf-8")
+
+
 @pytest.fixture
 def backend_contract_session_options() -> SessionOptions:
     return SessionOptions()

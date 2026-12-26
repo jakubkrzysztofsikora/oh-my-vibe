@@ -236,6 +236,36 @@ from vibe.core.tools.builtins.memory import (
     MemoryResult,
     run_memory,
 )
+from vibe.core.tools.builtins.parity import (
+    Dap,
+    DapArgs,
+    DapResult,
+    EvalCell,
+    EvalCellArgs,
+    EvalCellResult,
+    Hashline,
+    HashlineArgs,
+    HashlineResult,
+    Lsp,
+    LspArgs,
+    LspResult,
+    SecurityScan,
+    SecurityScanArgs,
+    SecurityScanResult,
+    UrlScheme,
+    UrlSchemeArgs,
+    UrlSchemeResult,
+    WebSearchChain,
+    WebSearchChainArgs,
+    WebSearchChainResult,
+    run_dap,
+    run_eval_cell,
+    run_hashline,
+    run_lsp,
+    run_security_scan,
+    run_url_scheme,
+    run_web_search_chain,
+)
 from vibe.core.tools.builtins.todo import (
     Todo,
     TodoArgs,
@@ -251,6 +281,7 @@ from vibe.core.tools.builtins.web_fetch import (
     WebFetchResult,
 )
 from vibe.core.tools.builtins.web_search import WebSearchArgs, WebSearchResult
+from vibe.core.tools.eval_cells import EvalCellManager
 from vibe.core.tools.models import ToolPermission
 from vibe.core.utils.matching import name_matches
 from vibe.observability.logging import logger
@@ -263,6 +294,22 @@ USER_QUESTION = f"{USER_QUESTION_GROUP}.ask_user_question"
 
 TODO_TOOL_NAME = "todo"
 MEMORY_TOOL_NAME = "memory"
+LSP_TOOL_NAME = "lsp"
+DAP_TOOL_NAME = "dap"
+SECURITY_SCAN_TOOL_NAME = "security_scan"
+EVAL_CELL_TOOL_NAME = "eval_cell"
+WEB_SEARCH_CHAIN_TOOL_NAME = "web_search_chain"
+URL_SCHEME_TOOL_NAME = "url_scheme"
+HASHLINE_TOOL_NAME = "hashline"
+PARITY_TOOL_NAMES = (
+    LSP_TOOL_NAME,
+    DAP_TOOL_NAME,
+    SECURITY_SCAN_TOOL_NAME,
+    EVAL_CELL_TOOL_NAME,
+    WEB_SEARCH_CHAIN_TOOL_NAME,
+    URL_SCHEME_TOOL_NAME,
+    HASHLINE_TOOL_NAME,
+)
 
 # Routes the Runtime gates by, mapped to the names Vibe configures the tools under,
 # so the permission resolver reads `[tools.todo]` for `vibe.todo`.
@@ -294,6 +341,7 @@ VIBE_PROVIDED_TOOL_NAMES = {
     f"{VIBE_TOOL_GROUP}.{DETACH_PULL_REQUEST_TOOL_NAME}": DETACH_PULL_REQUEST_TOOL_NAME,
     f"{VIBE_TOOL_GROUP}.{WEB_FETCH_TOOL_NAME}": WEB_FETCH_TOOL_NAME,
     f"{VIBE_TOOL_GROUP}.{WEB_SEARCH_TOOL_NAME}": WEB_SEARCH_TOOL_NAME,
+    **{f"{VIBE_TOOL_GROUP}.{name}": name for name in PARITY_TOOL_NAMES},
 }
 
 # "ask" routes through Vibe's permission resolver. Cron and web_search default to
@@ -347,10 +395,20 @@ VIBE_PROVIDED_TOOL_MODES: dict[str, ToolApprovalMode] = {
     # Local web_fetch makes outbound requests from the user's machine/network:
     # always gated by Vibe's URL_PATTERN resolver, never by Smart Approve.
     WEB_FETCH_TOOL_NAME: "ask",
+    # Read-only lookups on the workspace: allowed by default.
+    LSP_TOOL_NAME: "allow",
+    SECURITY_SCAN_TOOL_NAME: "allow",
+    URL_SCHEME_TOOL_NAME: "allow",
+    # A debugger and a code kernel run the user's program, and a web search
+    # leaves the machine: each one asks.
+    DAP_TOOL_NAME: "ask",
+    EVAL_CELL_TOOL_NAME: "ask",
+    WEB_SEARCH_CHAIN_TOOL_NAME: "ask",
+    HASHLINE_TOOL_NAME: "ask",
 }
 
 
-def vibe_tool_groups(  # noqa: PLR0913 - independent optional client capabilities
+def vibe_tool_groups(  # noqa: PLR0912, PLR0913 - independent client capabilities, one branch per family
     available_tools: Container[str],
     *,
     enabled_tools: Sequence[str] = (),
@@ -370,6 +428,12 @@ def vibe_tool_groups(  # noqa: PLR0913 - independent optional client capabilitie
     cron: bool = True,
     web_fetch: bool = False,
     web_search: bool = False,
+    security_tools: bool = False,
+    memory: bool = True,
+    lsp: bool = True,
+    dap: bool = True,
+    eval_cells: bool = True,
+    web_search_chain: bool = True,
 ) -> list[RustToolGroupDefinition]:
     # Todo follows the legacy roster, so a tool switched off in config stays off here
     # too. The scratchpad has no catalogue entry to be filtered out of, so it reads
@@ -387,13 +451,63 @@ def vibe_tool_groups(  # noqa: PLR0913 - independent optional client capabilitie
                 exposure="direct_and_programmatic",
             )
         )
-    if MEMORY_TOOL_NAME in available_tools:
+    if memory and MEMORY_TOOL_NAME in available_tools:
         tools.append(
             RustProvidedToolDefinition(
                 name=MEMORY_TOOL_NAME,
                 description=Memory.get_full_description(),
                 input_schema=MemoryArgs.model_json_schema(),
                 output_schema=MemoryResult.model_json_schema(),
+                exposure="direct_and_programmatic",
+            )
+        )
+    # The parity tools (LSP, DAP, eval cells, URL schemes, hashline, the
+    # multi-provider search chain) have no legacy catalogue entry, so they read
+    # the same globs the scratchpad does; their per-family setting decides
+    # whether the family is offered at all.
+    parity_definitions: list[
+        tuple[str, type[Any], type[BaseModel], type[BaseModel]]
+    ] = []
+    if lsp:
+        parity_definitions.append((LSP_TOOL_NAME, Lsp, LspArgs, LspResult))
+    if dap:
+        parity_definitions.append((DAP_TOOL_NAME, Dap, DapArgs, DapResult))
+    if eval_cells:
+        parity_definitions.append((
+            EVAL_CELL_TOOL_NAME,
+            EvalCell,
+            EvalCellArgs,
+            EvalCellResult,
+        ))
+    if web_search_chain:
+        parity_definitions.append((
+            WEB_SEARCH_CHAIN_TOOL_NAME,
+            WebSearchChain,
+            WebSearchChainArgs,
+            WebSearchChainResult,
+        ))
+    if security_tools:
+        parity_definitions.append((
+            SECURITY_SCAN_TOOL_NAME,
+            SecurityScan,
+            SecurityScanArgs,
+            SecurityScanResult,
+        ))
+    parity_definitions.extend([
+        (URL_SCHEME_TOOL_NAME, UrlScheme, UrlSchemeArgs, UrlSchemeResult),
+        (HASHLINE_TOOL_NAME, Hashline, HashlineArgs, HashlineResult),
+    ])
+    for name, tool_class, args_class, result_class in parity_definitions:
+        if not _passes_tool_filters(
+            name, enabled=enabled_tools, disabled=disabled_tools
+        ):
+            continue
+        tools.append(
+            RustProvidedToolDefinition(
+                name=name,
+                description=tool_class.get_full_description(),
+                input_schema=args_class.model_json_schema(),
+                output_schema=result_class.model_json_schema(),
                 exposure="direct_and_programmatic",
             )
         )
@@ -873,8 +987,11 @@ class VibeProvidedTools:
         # in-place rewind keeps the session alive, and a list that outlived the
         # truncated history would let `todo read` return the discarded entries.
         self._todos: dict[str, list[TodoItem]] = {}
+        # One eval-cell manager per Session: its kernels keep their namespaces
+        # between calls, and a rewind keeps the same manager.
+        self._cells: dict[str, EvalCellManager] = {}
 
-    def runner_factory(  # noqa: PLR0913 - one optional hook per tool family, all keyword-only
+    def runner_factory(  # noqa: PLR0913, PLR0915 - one optional hook per tool family, all keyword-only
         self,
         storage_root: str | Path,
         *,
@@ -908,6 +1025,7 @@ class VibeProvidedTools:
         detach_pull_request: PullRequestDetacher | None = None,
         web_fetch_config: Callable[[], WebFetchConfig] | None = None,
         web_search: WebSearchExecutor | None = None,
+        workspace_cwd: Callable[[], Path | None] | None = None,
     ) -> ToolRunnerFactory:
         """Build the runner of Vibe's own tools for one Session."""
         root = Path(storage_root).expanduser().resolve()
@@ -926,7 +1044,15 @@ class VibeProvidedTools:
 
         def build(session_id: str) -> ToolRunner:
             todos = self._todos.setdefault(session_id, [])
+            cells = self._cells.setdefault(session_id, EvalCellManager())
             directory = scratchpad_dir(root, session_id)
+
+            def session_cwd() -> Path:
+                # The session's workspace, not the server's process cwd: an LSP
+                # root, a scanned folder or a hashline path is relative to it.
+                if workspace_cwd is None:
+                    return Path.cwd()
+                return workspace_cwd() or Path.cwd()
 
             async def run(call: ToolCall) -> ToolOutcome:  # noqa: PLR0912 - one branch per tool family
                 try:
@@ -1044,6 +1170,8 @@ class VibeProvidedTools:
                             directory=directory,
                             max_todos=max_todos(),
                             web_search=web_search,
+                            cells=cells,
+                            cwd=session_cwd(),
                         )
                 # A rejected call reaches the model as a correctable tool failure
                 # rather than killing the turn.
@@ -1094,9 +1222,10 @@ class VibeProvidedTools:
         # By reference: a live session's executor closes over the lists the previous
         # holder handed out, so a copy would leave them unreachable.
         self._todos = other._todos
+        self._cells = other._cells
 
 
-async def _run(
+async def _run(  # noqa: PLR0911 - one return per tool family
     call: ToolCall,
     *,
     session_id: str,
@@ -1104,13 +1233,50 @@ async def _run(
     directory: Path,
     max_todos: int,
     web_search: WebSearchExecutor | None = None,
+    cells: EvalCellManager | None = None,
+    cwd: Path | None = None,
 ) -> BaseModel:
+    project = cwd or Path.cwd()
     if call.tool == TODO_TOOL_NAME:
         return _run_todo(call.arguments, todos, max_todos=max_todos)
     if call.tool == MEMORY_TOOL_NAME:
         args = MemoryArgs.model_validate(call.arguments)
         max_memories = resolved_max_memories(None)
-        return await asyncio.to_thread(run_memory, args, cwd=directory, max_memories=max_memories)
+        return await asyncio.to_thread(
+            run_memory, args, cwd=project, max_memories=max_memories
+        )
+    if call.tool == LSP_TOOL_NAME:
+        return await asyncio.to_thread(
+            run_lsp, LspArgs.model_validate(call.arguments), cwd=project
+        )
+    if call.tool == DAP_TOOL_NAME:
+        return await asyncio.to_thread(
+            run_dap, DapArgs.model_validate(call.arguments), cwd=project
+        )
+    if call.tool == SECURITY_SCAN_TOOL_NAME:
+        return await asyncio.to_thread(
+            run_security_scan,
+            SecurityScanArgs.model_validate(call.arguments),
+            cwd=project,
+        )
+    if call.tool == EVAL_CELL_TOOL_NAME:
+        if cells is None:
+            raise ValueError("Eval cells are not available for this session")
+        return await asyncio.to_thread(
+            run_eval_cell, EvalCellArgs.model_validate(call.arguments), cells=cells
+        )
+    if call.tool == WEB_SEARCH_CHAIN_TOOL_NAME:
+        return await asyncio.to_thread(
+            run_web_search_chain, WebSearchChainArgs.model_validate(call.arguments)
+        )
+    if call.tool == URL_SCHEME_TOOL_NAME:
+        return await asyncio.to_thread(
+            run_url_scheme, UrlSchemeArgs.model_validate(call.arguments), cwd=project
+        )
+    if call.tool == HASHLINE_TOOL_NAME:
+        return await asyncio.to_thread(
+            run_hashline, HashlineArgs.model_validate(call.arguments), cwd=project
+        )
     if call.tool == SCRATCHPAD_TOOL_NAME:
         args = ScratchpadArgs.model_validate(call.arguments)
         return await asyncio.to_thread(run_scratchpad, args, directory=directory)
@@ -1277,16 +1443,24 @@ def _failed(error: Exception) -> ToolFailed:
 
 
 __all__ = [
+    "DAP_TOOL_NAME",
+    "EVAL_CELL_TOOL_NAME",
+    "HASHLINE_TOOL_NAME",
     "LEGACY_WEB_SEARCH_ROUTE_NAME",
     "LEGACY_WEB_SEARCH_TOOL_NAME",
+    "LSP_TOOL_NAME",
     "MEMORY_TOOL_NAME",
+    "PARITY_TOOL_NAMES",
+    "SECURITY_SCAN_TOOL_NAME",
     "TODO_TOOL_NAME",
+    "URL_SCHEME_TOOL_NAME",
     "USER_QUESTION",
     "USER_QUESTION_GROUP",
     "VIBE_PROVIDED_TOOL_MODES",
     "VIBE_PROVIDED_TOOL_NAMES",
     "VIBE_TOOL_GROUP",
     "WEB_FETCH_TOOL_NAME",
+    "WEB_SEARCH_CHAIN_TOOL_NAME",
     "WEB_SEARCH_TOOL_NAME",
     "VibeProvidedTools",
     "effective_web_search_permission",

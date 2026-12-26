@@ -23,6 +23,7 @@ pub mod commands;
 pub mod completion_manager;
 pub mod completions;
 pub mod composer_history;
+pub mod composer_prediction;
 pub mod composer_stash;
 pub mod composer_yank;
 pub mod config;

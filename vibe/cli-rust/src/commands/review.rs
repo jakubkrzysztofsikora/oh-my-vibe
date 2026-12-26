@@ -15,7 +15,7 @@ pub fn command(app: &mut App, client: &Arc<Client>, args: &str) {
     } else {
         target.to_owned()
     };
-    let prompt = format!(
+    let mut prompt = format!(
         "Perform a thorough code review of {what}. \
          Spawn parallel reviewer subagents using the task tool, each covering a \
          different dimension: (1) correctness and logic errors, (2) security \
@@ -24,6 +24,14 @@ pub fn command(app: &mut App, client: &Arc<Client>, args: &str) {
          P3 (nit), a confidence score 0.0-1.0, the file and line, and a suggested fix. \
          End with a ship/no-ship verdict and the reasoning behind it."
     );
+    // Notes the user pinned with `/annotate` are part of the review request,
+    // and are consumed once the review carries them.
+    let pinned = std::mem::take(&mut app.session.review_annotations);
+    if !pinned.is_empty() {
+        let notes: Vec<String> = pinned.iter().map(|note| format!("- {note}")).collect();
+        prompt.push_str("\n\nThe user pinned these notes for this review:\n");
+        prompt.push_str(&notes.join("\n"));
+    }
     crate::message_queue::enqueue_prompt(app, client, prompt);
     crate::message_queue::resume(app, client);
 }

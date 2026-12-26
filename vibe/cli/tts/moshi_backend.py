@@ -23,9 +23,10 @@ Usage:
 from __future__ import annotations
 
 import asyncio
+from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, AsyncIterator, Protocol
+from typing import Any, Protocol
 
 from vibe.cli.tts.tts_client_port import TTSResult
 
@@ -71,7 +72,8 @@ class MoshiConnection(Protocol):
     async def connect(self) -> None: ...
     async def disconnect(self) -> None: ...
     async def send_audio(self, frame: MoshiAudioFrame) -> None: ...
-    async def receive_audio(self) -> AsyncIterator[MoshiAudioFrame]: ...
+    # An async generator, not a coroutine: iterated with `async for`.
+    def receive_audio(self) -> AsyncIterator[MoshiAudioFrame]: ...
     @property
     def state(self) -> MoshiState: ...
 
@@ -128,8 +130,7 @@ class MoshiSession:
             self.state = MoshiState.LISTENING
 
     async def converse(
-        self,
-        audio_input: AsyncIterator[MoshiAudioFrame],
+        self, audio_input: AsyncIterator[MoshiAudioFrame]
     ) -> AsyncIterator[MoshiAudioFrame]:
         """Full-duplex conversation: send input, yield output simultaneously."""
         if not await self.connect():
@@ -171,6 +172,12 @@ class MoshiVoiceBackend:
     @property
     def supports_full_duplex(self) -> bool:
         return True
+
+    def audio_io(self) -> Any:
+        """Microphone input and speaker output for a full-duplex session."""
+        from vibe.cli.tts.moshi_audio import MoshiAudioIO
+
+        return MoshiAudioIO(self.config)
 
     def create_session(self, connection: MoshiConnection | None = None) -> MoshiSession:
         """Create a new conversation session.

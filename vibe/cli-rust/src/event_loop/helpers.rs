@@ -112,6 +112,8 @@ pub(super) fn apply_command(app: &mut App, client: &Arc<Client>, command: Comman
         CommandEvent::Operation { operation, reply } => {
             crate::commands::reply::apply(app, client, operation, reply)
         }
+        // S27: a settled suggestion becomes the composer's ghost text.
+        CommandEvent::Prediction(text) => crate::composer_prediction::apply(app, text),
         CommandEvent::Whoami { model, reads, auth } => {
             let text = whoami::whoami_text(
                 reads.as_ref().unwrap_or(&AccountReads::default()),

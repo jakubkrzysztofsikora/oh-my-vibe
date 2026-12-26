@@ -212,6 +212,12 @@ def test_the_vibe_group_declares_todo_when_the_legacy_tool_is_available() -> Non
     assert groups[0].name == VIBE_TOOL_GROUP
     assert [tool.name for tool in groups[0].tools] == [
         "todo",
+        "lsp",
+        "dap",
+        "eval_cell",
+        "web_search_chain",
+        "url_scheme",
+        "hashline",
         SCRATCHPAD_TOOL_NAME,
         CRON_TOOL_NAME,
     ]
@@ -227,10 +233,16 @@ def test_the_scratchpad_survives_todo_being_switched_off() -> None:
     groups = vibe_tool_groups({"bash"})
 
     assert [tool.name for tool in groups[0].tools] == [
+        "lsp",
+        "dap",
+        "eval_cell",
+        "web_search_chain",
+        "url_scheme",
+        "hashline",
         SCRATCHPAD_TOOL_NAME,
         CRON_TOOL_NAME,
     ]
-    scratchpad = groups[0].tools[0]
+    scratchpad = groups[0].tools[6]
     assert scratchpad.exposure == "direct"
     assert _schema_property(scratchpad.input_schema, "action")["enum"] == [
         "read",
@@ -426,7 +438,16 @@ def test_the_scratchpad_obeys_the_tool_filters() -> None:
     unlisted = vibe_tool_groups({"todo"}, enabled_tools=["bash"])
     listed = vibe_tool_groups({"todo"}, enabled_tools=["unified_harness_*"])
 
-    assert [tool.name for tool in disabled[0].tools] == [TODO_TOOL_NAME, CRON_TOOL_NAME]
+    assert [tool.name for tool in disabled[0].tools] == [
+        TODO_TOOL_NAME,
+        "lsp",
+        "dap",
+        "eval_cell",
+        "web_search_chain",
+        "url_scheme",
+        "hashline",
+        CRON_TOOL_NAME,
+    ]
     assert [tool.name for tool in unlisted[0].tools] == [TODO_TOOL_NAME]
     assert [tool.name for tool in listed[0].tools] == [
         TODO_TOOL_NAME,
@@ -704,7 +725,19 @@ async def test_pr_archive_on_merge_runs_in_the_calling_session(tmp_path: Path) -
 
 def test_the_group_disappears_when_all_tools_are_filtered_out() -> None:
     assert (
-        vibe_tool_groups(set(), disabled_tools=[SCRATCHPAD_TOOL_NAME, CRON_TOOL_NAME])
+        vibe_tool_groups(
+            set(),
+            disabled_tools=[
+                SCRATCHPAD_TOOL_NAME,
+                CRON_TOOL_NAME,
+                "url_scheme",
+                "hashline",
+            ],
+            lsp=False,
+            dap=False,
+            eval_cells=False,
+            web_search_chain=False,
+        )
         == []
     )
 
@@ -735,6 +768,14 @@ def test_todo_is_routed_to_the_name_its_permission_is_configured_under() -> None
         f"{VIBE_TOOL_GROUP}.set_pr_auto_merge": "set_pr_auto_merge",
         f"{VIBE_TOOL_GROUP}.attach_pull_request": "attach_pull_request",
         f"{VIBE_TOOL_GROUP}.detach_pull_request": "detach_pull_request",
+        f"{VIBE_TOOL_GROUP}.memory": "memory",
+        f"{VIBE_TOOL_GROUP}.lsp": "lsp",
+        f"{VIBE_TOOL_GROUP}.dap": "dap",
+        f"{VIBE_TOOL_GROUP}.eval_cell": "eval_cell",
+        f"{VIBE_TOOL_GROUP}.web_search_chain": "web_search_chain",
+        f"{VIBE_TOOL_GROUP}.security_scan": "security_scan",
+        f"{VIBE_TOOL_GROUP}.url_scheme": "url_scheme",
+        f"{VIBE_TOOL_GROUP}.hashline": "hashline",
         f"{VIBE_TOOL_GROUP}.web_fetch": "web_fetch",
         f"{VIBE_TOOL_GROUP}.web_search": "web_search",
     }
@@ -764,6 +805,14 @@ def test_todo_is_routed_to_the_name_its_permission_is_configured_under() -> None
         "attach_pull_request": "ask",
         "detach_pull_request": "ask",
         "web_fetch": "ask",
+        "memory": "allow",
+        "lsp": "allow",
+        "dap": "ask",
+        "eval_cell": "ask",
+        "web_search_chain": "ask",
+        "security_scan": "allow",
+        "url_scheme": "allow",
+        "hashline": "ask",
     }
 
 

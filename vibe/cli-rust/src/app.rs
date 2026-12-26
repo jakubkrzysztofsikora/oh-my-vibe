@@ -236,6 +236,12 @@ pub struct Session {
     pub composer_predictions_enabled: bool,
     /// Whether advisor mode is on: a second model reviews each turn (S10).
     pub advisor_enabled: bool,
+    /// Review annotations pinned with `/annotate`, carried into the next `/review` (S11).
+    pub review_annotations: Vec<String>,
+    /// Whether prewalk is armed: plan on the strong model, hand off at the first edit (S26).
+    pub prewalk_enabled: bool,
+    /// Whether director mode is on: coordinate worker sessions, do not edit (S10).
+    pub director_mode: bool,
     /// The folder the last `cwd::follow` left, for `/cd -`.
     pub previous_cwd: Option<String>,
     /// How the `!` shell reads quotes, from `initialize`; `None` from an older server.

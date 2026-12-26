@@ -7485,6 +7485,13 @@ class UnifiedHarnessBackendHostAdapter:  # noqa: PLR0904 - implements app-server
             ),
             goals=self.goal_controller,
             web_search=self._web_search_executor(context),
+            # A parity tool (LSP root, scanned folder, hashline path) works on
+            # the session's workspace, which enter_worktree can move.
+            workspace_cwd=lambda: (
+                context.workspace.workspace.cwd
+                if context.workspace is not None
+                else None
+            ),
         )
         client = context.client_tools.runner_factory(self._client_tool_caller)
         return AppServerTools(

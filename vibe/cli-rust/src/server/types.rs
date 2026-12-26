@@ -126,6 +126,8 @@ pub mod method {
     /// Live session logs paged into the `/debug` console.
     pub const DIAGNOSTICS_LOGS_READ: &str = "diagnostics/logs/read";
     pub const SESSION_RENAME: &str = "session/rename";
+    /// S27: the message the user is most likely to type next, as ghost text.
+    pub const SESSION_SUGGEST_PROMPT: &str = "session/suggestPrompt";
     /// Move a session to another folder in place.
     pub const SESSION_RELOCATE: &str = "session/relocate";
     pub const SESSION_MARK_AS_SEEN: &str = "session/markAsSeen";

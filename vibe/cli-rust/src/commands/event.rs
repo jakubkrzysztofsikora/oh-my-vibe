@@ -88,6 +88,8 @@ pub enum CommandEvent {
         operation: crate::operation::Operation,
         reply: super::reply::Reply,
     },
+    /// S27: the next-message suggestion the server answered for the composer.
+    Prediction(Option<String>),
 }
 
 /// The session and the channel a background command answers on; it claims nothing, unlike `reply::begin`.
