@@ -17,7 +17,7 @@ import time
 from typing import cast
 
 SOURCE = "mistral-vibe"
-AGENT = "vibe"
+AGENT = "omv"
 TIMEOUT_S = 1.0
 TOOL_EVENTS = frozenset({"pre_tool", "post_tool"})
 SAFE_SESSION_ID = re.compile(r"[A-Za-z0-9_-]{1,128}")
@@ -93,8 +93,8 @@ def _resume(payload: dict[str, object]) -> list[str]:
         or not transcript
         or not Path(transcript).is_dir()
     ):
-        return ["--agent-session-id", session_id, "--", "vibe"]
-    return ["--agent-session-id", session_id, "--", "vibe", "--resume", session_id]
+        return ["--agent-session-id", session_id, "--", "omv"]
+    return ["--agent-session-id", session_id, "--", "omv", "--resume", session_id]
 
 
 def main() -> None:
