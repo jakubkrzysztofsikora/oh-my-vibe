@@ -52,7 +52,7 @@ fn resolve_prefers_launcher_env_then_argv0_then_current_exe() {
         Invocation::resolve(None, Some(OsStr::new("-vibe")), Some(cwd), Some(exe)).program,
         "/opt/vibe/_bin/vibe-rs"
     );
-    assert_eq!(Invocation::resolve(None, None, None, None).program, "vibe");
+    assert_eq!(Invocation::resolve(None, None, None, None).program, "omv");
 }
 
 #[test]

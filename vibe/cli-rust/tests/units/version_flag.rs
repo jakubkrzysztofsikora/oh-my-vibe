@@ -19,5 +19,5 @@ fn version_flags_display_the_version_before_unknown_args() {
 fn version_output_format() {
     let err = Cli::try_parse_from(["vibe-rs", "--version"]).unwrap_err();
     let rendered = err.to_string();
-    assert_eq!(rendered, format!("vibe {}\n", env!("CARGO_PKG_VERSION")));
+    assert_eq!(rendered, format!("omv {}\n", env!("CARGO_PKG_VERSION")));
 }

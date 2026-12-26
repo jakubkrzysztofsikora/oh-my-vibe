@@ -813,6 +813,12 @@ A text run whose agent finishes without an answer says so on stderr.
     and a goal set without a budget gets that one.
 - `/proxy-setup` - Configure proxy and SSL certificate settings
 - `/agent` - List the agents; `/agent <name>` switches the session to one
+- `/advisor` - Toggle the advisor role for this session. When on, a second model reviews each turn and injects notes inline with severity `nit` / `concern` / `blocker`
+- `/hub` - Open the Agent Hub: a live roster of subagents with per-subagent activity and usage. Steer, revive, or kill workers without aborting the parent
+- `/marketplace` - Browse and install plugins from local or remote marketplaces
+- `/review` - Run parallel reviewer subagents sweeping branches, commits, or uncommitted work. Issues ranked P0-P3 with confidence scores and a ship/no-ship verdict
+- `/role <name> [model]` - Assign a model to a role (default, smol, slow, plan, commit, vision, task, advisor, tiny). `/role` alone lists current assignments
+- `/tree` - Show the session tree with rewind and branch points
 - `/plugins` - Display the plugins this session is running (Unified Harness only). Shows each plugin's name, scope, source format, content digest, and
   components (skills, MCP servers, agents, hooks, knowledge, connectors, tools).
   `Enter` opens a plugin's page: its description, then Author, Version, Scope,

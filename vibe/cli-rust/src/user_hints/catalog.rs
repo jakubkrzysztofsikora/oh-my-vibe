@@ -112,7 +112,7 @@ const CATALOG: &[Entry] = &[
     tip("collapse-turns", Gate::CollapseTurnDetailsOff, "Enable `collapse_turn_details` in `/config` to fold finished turns into a compact summary."),
     tip("vim", Gate::VimOff, "Enable `vim_keybindings` in `/config` to edit prompts with Vim Normal and Insert modes."),
     tip("login", Gate::Always, "Run `/login` anytime to sign in or switch your Mistral account without leaving Vibe.").unless_ran(&["/login"]),
-    tip("magic-keywords", Gate::Always, "Type `ultrathink` or `chillax` in a message to raise or lower the thinking level for this session."),
+    tip("magic-keywords", Gate::Always, "Type `ultrathink` or `chillax` to raise or lower the thinking level."),
     tip("disable-hints", Gate::Always, "Disable these tips anytime by setting `enable_user_hints = false` in `/config`."),
 ];
 
