@@ -49,7 +49,13 @@ pub fn title(app: &App, width: u16) -> Title {
     let policy_width = cells(&mode_letter) + policy_name.width();
     let agent = agents::indicator_agent_name(app).map(|agent| format!("{agent}{SEP}"));
     let agent = agent.unwrap_or_default();
-    let mode_width = agent.width() + policy_width;
+    // S10: the advisor's state stays visible while the mode is on.
+    let advisor = if app.session.advisor_enabled {
+        format!("advisor{SEP}")
+    } else {
+        String::new()
+    };
+    let mode_width = agent.width() + advisor.width() + policy_width;
     let mode_style = theme::text(safety_color(agents::indicator_safety(policy, bypass)));
     let border = theme::border_style();
     let model = app.session.startup_config.active_model.as_str();
@@ -98,11 +104,14 @@ pub fn title(app: &App, width: u16) -> Title {
         spans.push(Span::styled(sep, theme::muted_style()));
     }
     // Only the policy name opens the mode picker; an agent prefix is no approval policy.
-    let at = spans.iter().map(Span::width).sum::<usize>() + agent.width();
+    let at = spans.iter().map(Span::width).sum::<usize>() + agent.width() + advisor.width();
     let mode_cells = (at as u16, policy_width as u16);
     if mode_width > 0 {
         if !agent.is_empty() {
             spans.push(Span::styled(agent, mode_style));
+        }
+        if !advisor.is_empty() {
+            spans.push(Span::styled(advisor, theme::text(theme::warning())));
         }
         spans.extend(mode_letter);
         spans.push(Span::styled(format!("{policy_name} "), mode_style));

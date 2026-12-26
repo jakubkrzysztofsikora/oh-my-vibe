@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.4.3] - 2026-12-26
+
+### Added
+
+- Advisor mode is wired end to end: `/advisor on` makes a second model review each finished turn through the new `session/advisorReview` app-server call and posts its notes in the transcript as `advisor · nit|concern|blocker` lines. The reviewer runs on `[utility_models] advisor` with a 20 s budget and stays silent when no advisor or known-fast model is configured
+- The advisor's state is visible: `/advisor` without arguments reports on/off instead of toggling blindly, and the footer shows an `advisor` segment next to the approval policy while the mode is on
+- Tests for the advisor: note parsing, the utility-model gate, provider-error resilience and the `session/advisorReview` dispatch
+
+### Fixed
+
+- The utility-model gate (`_chosen_or_fast`) checked the prompt-suggestion override for every feature, so an `[utility_models] advisor` override alone never enabled a review; it now takes the feature it is gating
+
 ## [3.4.2] - 2026-12-26
 
 ### Fixed

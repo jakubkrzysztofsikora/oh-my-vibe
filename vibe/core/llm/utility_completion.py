@@ -288,6 +288,8 @@ def _call_type(
             return "smart_approve"
         case UtilityFeature.PROMPT_SUGGESTION:
             return "follow_up"
+        case UtilityFeature.ADVISOR:
+            return "secondary_call"
 
 
 def _discovered_fast_model(

@@ -971,6 +971,10 @@ pub fn apply_notification(app: &mut App, client: &Arc<Client>, event: &Notificat
             if !interrupted && !more {
                 crate::composer_prediction::request(app, client);
             }
+            // S10: with the advisor on, a second model reviews the turn.
+            if !interrupted && !more {
+                crate::advisor::request(app, client);
+            }
         }
         notification::TURN_QUEUE_UPDATED => {
             if let Some(queue) = event.params.get("queue") {

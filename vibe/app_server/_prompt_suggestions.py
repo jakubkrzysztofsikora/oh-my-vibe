@@ -270,8 +270,13 @@ def _unwanted(text: str) -> bool:
     )
 
 
-def _chosen_or_fast(config: VibeConfigSchema, model: ModelConfig) -> bool:
-    if config.get_utility_model(UtilityFeature.PROMPT_SUGGESTION):
+def _chosen_or_fast(
+    config: VibeConfigSchema,
+    model: ModelConfig,
+    *,
+    feature: UtilityFeature = UtilityFeature.PROMPT_SUGGESTION,
+) -> bool:
+    if config.get_utility_model(feature):
         return True
     return any(model.name == candidate.name for candidate in FAST_MODEL_CANDIDATES)
 

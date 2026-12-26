@@ -287,6 +287,7 @@ SERVER_METHODS: tuple[str, ...] = (
     "session/subagents/read",
     "session/subagents/wait",
     "session/suggestPrompt",
+    "session/advisorReview",
     "session/title/update",
     "session/turns/list",
     "session/turnsInFlight/interrupt",
@@ -3620,6 +3621,21 @@ class SessionSuggestPromptParams(ProtocolModel):
 
 class SessionSuggestPromptResponse(ProtocolModel):
     text: str | None = None
+
+
+class AdvisorNote(ProtocolModel):
+    """One review note from the advisor model about a finished turn."""
+
+    severity: Literal["nit", "concern", "blocker"]
+    text: str
+
+
+class SessionAdvisorReviewParams(ProtocolModel):
+    session_id: str
+
+
+class SessionAdvisorReviewResponse(ProtocolModel):
+    notes: list[AdvisorNote] = Field(default_factory=list)
 
 
 class SessionSideQuestionExchange(ProtocolModel):

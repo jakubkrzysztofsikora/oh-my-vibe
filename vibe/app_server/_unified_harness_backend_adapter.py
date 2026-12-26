@@ -178,6 +178,7 @@ from vibe.app_server._admin_config import (
     load_admin_layer,
     report_admin_config_outcome,
 )
+from vibe.app_server._advisor import AdvisorReviewer
 from vibe.app_server._agents_md_hooks import (
     AGENTS_MD_HOOK_BINDING_ID,
     access_roots_for,
@@ -1088,6 +1089,8 @@ from vibe.app_server.protocol import (
     RuntimeSnapshot,
     RuntimeUpdatedParams,
     ServerWarningParams,
+    SessionAdvisorReviewParams,
+    SessionAdvisorReviewResponse,
     SessionArchiveParams,
     SessionArchiveResponse,
     SessionBotApprovalParams,
@@ -14905,6 +14908,7 @@ class UnifiedHarnessBackendAdapter(  # noqa: PLR0904 - implements app-server ses
             )
         )
         self._prompt_suggester = PromptSuggester(self._utility_call_context)
+        self._advisor = AdvisorReviewer(self._utility_call_context)
         self._side_question_answerer = SideQuestionAnswerer(self._utility_call_context)
         self._image_describer = SessionImageDescriber(
             lambda: self._context.config_orchestrator.config,
@@ -16164,6 +16168,8 @@ class UnifiedHarnessBackendAdapter(  # noqa: PLR0904 - implements app-server ses
                 response = await self._stop_background_process(raw_params)
             case "session/suggestPrompt":
                 response = await self._suggest_prompt(raw_params)
+            case "session/advisorReview":
+                response = await self._advisor_review(raw_params)
             case "session/scratchpad/read":
                 response = await self._read_scratchpad(raw_params)
             case "session/sideQuestion":
@@ -16932,6 +16938,25 @@ class UnifiedHarnessBackendAdapter(  # noqa: PLR0904 - implements app-server ses
             return SessionSuggestPromptResponse(text=None)
         return SessionSuggestPromptResponse(
             text=await self._prompt_suggester.suggest(
+                state.history or [],
+                from_session_start=state.history_before_cursor is None,
+            )
+        )
+
+    async def _advisor_review(
+        self, raw_params: dict[str, Any]
+    ) -> SessionAdvisorReviewResponse:
+        params = validate_params(SessionAdvisorReviewParams, raw_params)
+        self._require_session(params.session_id)
+        if self._session.active_turn_id is not None:
+            return SessionAdvisorReviewResponse()
+        try:
+            state = await self._read_page_state(self.session_id)
+        except Exception:
+            logger.warning("Advisor review could not read history", exc_info=True)
+            return SessionAdvisorReviewResponse()
+        return SessionAdvisorReviewResponse(
+            notes=await self._advisor.review(
                 state.history or [],
                 from_session_start=state.history_before_cursor is None,
             )

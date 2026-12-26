@@ -34562,6 +34562,75 @@ async def test_unified_suggest_prompt_rejects_another_session(
 
 
 @pytest.mark.asyncio
+async def test_unified_advisor_review_returns_the_models_notes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pytest.importorskip("mistralai_vibe_local_harness.vibe")
+    # Prepare
+    adapter = _suggestion_adapter(tmp_path, monkeypatch)
+    review = AsyncMock(
+        return_value=[
+            {"severity": "concern", "text": "no test was run"},
+            {"severity": "nit", "text": "rename the helper"},
+        ]
+    )
+    monkeypatch.setattr(adapter, "_advisor", SimpleNamespace(review=review))
+
+    # Do
+    result = await adapter.dispatch_extension(
+        "session/advisorReview", {"sessionId": _RecordingSession.session_id}
+    )
+
+    # Assert
+    assert result.response.model_dump(mode="json") == {
+        "notes": [
+            {"severity": "concern", "text": "no test was run"},
+            {"severity": "nit", "text": "rename the helper"},
+        ]
+    }
+    review.assert_awaited_once_with(_suggestion_history(), from_session_start=True)
+
+
+@pytest.mark.asyncio
+async def test_unified_advisor_review_is_empty_while_a_turn_runs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pytest.importorskip("mistralai_vibe_local_harness.vibe")
+    # Prepare
+    adapter = _suggestion_adapter(tmp_path, monkeypatch)
+    review = AsyncMock(return_value=[{"severity": "nit", "text": "unused"}])
+    monkeypatch.setattr(adapter, "_advisor", SimpleNamespace(review=review))
+    adapter._session.active_turn_id = "turn-2"
+
+    # Do
+    result = await adapter.dispatch_extension(
+        "session/advisorReview", {"sessionId": _RecordingSession.session_id}
+    )
+
+    # Assert
+    assert result.response.model_dump(mode="json") == {"notes": []}
+    review.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_unified_advisor_review_rejects_another_session(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pytest.importorskip("mistralai_vibe_local_harness.vibe")
+    # Prepare
+    adapter = _suggestion_adapter(tmp_path, monkeypatch)
+
+    # Do
+    with pytest.raises(SessionBackendError) as error:
+        await adapter.dispatch_extension(
+            "session/advisorReview", {"sessionId": "other-session"}
+        )
+
+    # Assert
+    assert error.value.code is ProtocolErrorCode.NOT_FOUND
+
+
+@pytest.mark.asyncio
 async def test_unified_side_question_answers_while_a_turn_runs(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

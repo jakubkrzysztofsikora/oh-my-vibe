@@ -11,7 +11,18 @@ pub fn advisor_command(app: &mut App, args: &str) {
     let enable = match arg {
         "on" => true,
         "off" => false,
-        "" => !current,
+        "" => {
+            let status = if current { "on" } else { "off" };
+            crate::ui::notice::show_sticky(
+                app,
+                Severity::Information,
+                &format!(
+                    "Advisor mode is {status} (session only). Usage: /advisor [on|off]. \
+                     When on, a second model reviews each finished turn and posts notes."
+                ),
+            );
+            return;
+        }
         _ => {
             crate::ui::notice::show_sticky(app, Severity::Warning, "Usage: /advisor [on|off]");
             return;
