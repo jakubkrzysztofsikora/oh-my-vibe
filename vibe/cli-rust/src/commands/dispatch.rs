@@ -40,6 +40,19 @@ pub(super) fn run_command(
         "/role" => super::role::command(app, client, command_args(value)),
         "/tree" => super::tree::command(app),
         "/review" => super::review::command(app, client, command_args(value)),
+        "/advisor" => super::advisor::advisor_command(app, command_args(value)),
+        "/hub" => super::advisor::hub_command(app),
+        "/marketplace" => {
+            let url = command_args(value);
+            crate::ui::notice::show_sticky(
+                app,
+                crate::app::Severity::Information,
+                &format!(
+                    "Marketplace: {}",
+                    if url.is_empty() { "default index" } else { url }
+                ),
+            );
+        }
         "/thinking" => super::thinking::command(app, client, command_args(value)),
         "/log-level" => log_level_picker::open(app),
         "/debug" => crate::debug_console::toggle(app, client),

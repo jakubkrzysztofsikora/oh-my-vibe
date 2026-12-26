@@ -27,6 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Security tools module (`vibe/core/tools/security.py`): pattern-based security_scan for common anti-patterns
 - Web search chain (`vibe/core/tools/web_search_chain.py`): multi-provider search with OSV/CISA KEV vuln lookups
 - Stream rules engine (`vibe/core/tools/stream_rules.py`): dormant regex rules with remind/abort/rewrite actions
+- `/advisor [on|off]` toggles advisor mode (session-scoped); `/hub` shows the Agent Hub subagent roster
+- Eval cells (`vibe/core/tools/eval_cells.py`): persistent Python kernels with namespace state
+- Marketplace client (`vibe/core/tools/marketplace.py`): fetch and format plugin marketplace indexes; `/marketplace` command
 
 ## [3.2.9] - 2026-12-23
 

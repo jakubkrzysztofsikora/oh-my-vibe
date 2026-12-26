@@ -232,6 +232,8 @@ pub struct Session {
     pub git_segment: Option<String>,
     /// Named model roles mapping role names to model aliases (S6).
     pub model_roles: std::collections::HashMap<String, String>,
+    /// Whether advisor mode is on: a second model reviews each turn (S10).
+    pub advisor_enabled: bool,
     /// The folder the last `cwd::follow` left, for `/cd -`.
     pub previous_cwd: Option<String>,
     /// How the `!` shell reads quotes, from `initialize`; `None` from an older server.
