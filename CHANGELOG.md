@@ -11,7 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Hashline edits module (`vibe/core/tools/hashline.py`): content-hash anchored edit system with stale anchor rejection and atomic all-or-nothing application
 - Prewalk module (`vibe/core/tools/prewalk.py`): plan-on-strong-model → hand-off-to-fast-model at first edit, todo-gated, once per task
-- Composer predictions module (`vibe/core/tools/composer_predictions.py`): next-prompt suggestion, autosuggest-reply (up to 3 likely replies), and prompt autocomplete (ghost text) — omp parity
+- Composer predictions full stack (`vibe/core/tools/composer_predictions.py`): config flag `composer_predictions_enabled`, ghost text rendering in composer, Alt+/ accept keybinding, ModelPredictionProvider
+- Provider registry (`vibe/core/providers.py`): 20 known providers in 3 classes (frontier API, subscription OAuth, local OpenAI-compatible), 9 model roles (default/smol/slow/plan/commit/vision/task/advisor/tiny), default role→model mapping
+- Moshi voice backend (`vibe/cli/tts/moshi_backend.py`): full-duplex speech-to-speech integration foundation (MoshiConfig, MoshiSession, MoshiVoiceBackend)
+- Herdr plugin updated for omv rename (AGENT=omv, resume commands use omv)
 
 ## [3.3.0] - 2026-12-26
 

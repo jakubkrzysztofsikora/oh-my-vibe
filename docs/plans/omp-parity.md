@@ -33,7 +33,10 @@ Extend this Oh My Vibe fork with the useful capabilities of Oh My Pi while prese
 - [x] S24 — reasoning-core native sidecar. `reasoning_core_enabled` auto-starts the Mamba-3 scoring sidecar via `rc sidecar --port`. RAM-based model sizing (`reasoning_core_mamba_size`: auto/893m/1.5b, auto picks 1.5b at >=8GB available). Copilot mode (`reasoning_core_copilot_mode`). At most one sidecar per machine; an already-running sidecar is reused. Requires the `reasoning-core` package with the `rc` CLI installed.
 - [ ] S25 — hashline edits. Foundation: `hashline.py` module (content-hash anchored edits, stale anchor rejection, atomic all-or-nothing application). Tool registration and TUI integration remain.
 - [ ] S26 — Prewalk. Foundation: `prewalk.py` module (plan→fast model handoff at first edit, todo-gated, once per task). TUI command and app-server integration remain.
-- [ ] S27 — composer predictions. Foundation: `composer_predictions.py` module (next-prompt suggestion, autosuggest-reply, prompt autocomplete/ghost text). TUI integration and model provider remain.
+- [ ] S27 — composer predictions. Full stack: config flag, ghost text rendering, Alt+/ accept keybinding, ModelPredictionProvider. Model endpoint wiring remains.
+- [ ] S28 — provider registry. Foundation: `providers.py` module (20 known providers in 3 classes, 9 model roles, default role→model mapping). App-server integration remains.
+- [ ] S29 — moshi voice backend. Foundation: `moshi_backend.py` module (full-duplex speech-to-speech, MoshiSession, MoshiVoiceBackend). WebSocket connection and TTS factory wiring remain.
+- [ ] S30 — herdr integration. Done: plugin updated for omv rename (AGENT=omv, resume commands use omv).
 
 ## omp features not yet planned
 
