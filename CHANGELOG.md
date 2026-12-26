@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Hashline edits module (`vibe/core/tools/hashline.py`): content-hash anchored edit system with stale anchor rejection and atomic all-or-nothing application
+- Prewalk module (`vibe/core/tools/prewalk.py`): plan-on-strong-model → hand-off-to-fast-model at first edit, todo-gated, once per task
+
 ## [3.3.0] - 2026-12-26
 
 ### Added
