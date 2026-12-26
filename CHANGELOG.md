@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.4.1] - 2026-12-26
+
+### Fixed
+
+- Sessions start in the `auto-approve` (yo mode) default again: the GrowthBook `vibe_cli_default_agent` experiment is no longer mapped, because it named `accept-edits` as the default and outranked the one this fork ships
+- Test expectations brought back in line with `auto-approve` being the default
+
+### Removed
+
+- The Venice AI provider is no longer a shipped default: it was added to every installation's `DEFAULT_PROVIDERS` and `DEFAULT_MODELS`. It stays in the `KNOWN_PROVIDERS` catalogue; configure it in your own `config.toml` with a `[[providers]]` and `[[models]]` block
+
 ## [3.4.0] - 2026-12-26
 
 ### Added
