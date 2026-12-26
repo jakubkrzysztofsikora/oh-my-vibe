@@ -174,7 +174,7 @@ exclude = [
 features = ["extension-module"]
 
 [project.scripts]
-vibe = "vibe.cli.launcher:main"
+omv = "vibe.cli.launcher:main"
 vibe-acp = "vibe.acp.entrypoint:main"
 vibe-app-server = "vibe.app_server.stdio:main"
 

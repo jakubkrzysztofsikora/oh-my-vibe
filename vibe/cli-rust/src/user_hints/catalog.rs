@@ -85,8 +85,8 @@ const CATALOG: &[Entry] = &[
     tip("branch", Gate::Always, "Run `/branch` to fork this conversation into a new session without changing this one.").unless_ran(&["/branch"]),
     tip("rewind", Gate::Always, "Use `/rewind` or press `Esc` twice on an empty prompt to rewind to an earlier message.").unless_ran(&["/rewind"]),
     tip("cd", Gate::Always, "Use `/cd <path>` to move this session to another folder while keeping the conversation.").unless_ran(&["/cd"]),
-    tip("worktree", Gate::Always, "Run `vibe --worktree` to start a session in an isolated Git worktree."),
-    tip("continue", Gate::Always, "Run `vibe -c` from your shell to pick up this terminal's last session."),
+    tip("worktree", Gate::Always, "Run `omv --worktree` to start a session in an isolated Git worktree."),
+    tip("continue", Gate::Always, "Run `omv -c` from your shell to pick up this terminal's last session."),
     tip("shell", Gate::Always, "Start a message with `!` to run a shell command directly (e.g. `!git status`).").unless_ran(&[SHELL]),
     tip("file-mentions", Gate::FileAutocomplete, "Type `@` to attach files, folders, or mention active plugins inline."),
     tip("history", Gate::Always, "Press `Ctrl+R` to search prompt history, or `Ctrl+S` to stash and restore a draft."),
@@ -112,6 +112,7 @@ const CATALOG: &[Entry] = &[
     tip("collapse-turns", Gate::CollapseTurnDetailsOff, "Enable `collapse_turn_details` in `/config` to fold finished turns into a compact summary."),
     tip("vim", Gate::VimOff, "Enable `vim_keybindings` in `/config` to edit prompts with Vim Normal and Insert modes."),
     tip("login", Gate::Always, "Run `/login` anytime to sign in or switch your Mistral account without leaving Vibe.").unless_ran(&["/login"]),
+    tip("magic-keywords", Gate::Always, "Type `ultrathink` or `chillax` to raise or lower the thinking level."),
     tip("disable-hints", Gate::Always, "Disable these tips anytime by setting `enable_user_hints = false` in `/config`."),
 ];
 

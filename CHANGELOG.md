@@ -5,6 +5,34 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Five new themes in `/theme`: `github-light`, `github-dark`, `kanagawa`, `everforest` and `night-owl`, generated through the same Textual color-system pipeline as the existing themes
+- Magic keywords `ultrathink` and `chillax` in message prose raise or lower the thinking level for the session only, without persisting to config
+- `colorblind_mode` config setting renders diff additions in blue instead of green for colorblind accessibility
+- The footer now shows the git branch and dirty marker (e.g. `main *`) next to the working directory
+- `model_roles` config setting maps named roles (e.g. `smol`, `plan`) to model aliases for quick switching
+- Foundation config flags for upcoming features: `lsp_enabled`, `dap_enabled`, `memory_enabled`, `stream_rules_enabled`, `eval_cells_enabled`, `web_search_providers_enabled`, `symbol_preset`, `security_tools_enabled`
+- Config importers: `CLAUDE.md`, `.clinerules`, `.cursor/rules`, and `.github/copilot-instructions.md` are now read alongside `AGENTS.md` with the same trust gating and byte budget
+- `symbol_preset` config setting (unicode/nerd/ascii) controls UI glyphs via the new `ui::symbols` module
+- `omv --completions <bash|zsh|fish>` prints shell completions generated from the live command registry
+- S24: reasoning-core native sidecar integration — `reasoning_core_enabled` auto-starts the Mamba-3 scoring sidecar via `rc sidecar`, with RAM-based model sizing (`reasoning_core_mamba_size`: auto/893m/1.5b) and copilot mode (`reasoning_core_copilot_mode`). At most one sidecar runs per machine; an already-running sidecar is reused.
+- `/role <name>` switches the active model to a named role from `model_roles` config (session-scoped); bare `/role` lists available roles
+- `/tree` shows the current session and its child subagent sessions as a tree
+- Internal URL schemes (`pr://`, `issue://`, `agent://`, `conflict://`) recognized by file tools via `vibe/core/tools/url_schemes.py`
+- Curated memory backend (`vibe/core/tools/memory.py`): project-scoped, file-backed store with retain/recall/delete and pluggable backend port
+- `/review [target]` injects a structured code review prompt (parallel reviewers, P0-P3 findings, ship/no-ship verdict)
+- Security tools module (`vibe/core/tools/security.py`): pattern-based security_scan for common anti-patterns
+- Web search chain (`vibe/core/tools/web_search_chain.py`): multi-provider search with OSV/CISA KEV vuln lookups
+- Stream rules engine (`vibe/core/tools/stream_rules.py`): dormant regex rules with remind/abort/rewrite actions
+- `/advisor [on|off]` toggles advisor mode (session-scoped); `/hub` shows the Agent Hub subagent roster
+- Eval cells (`vibe/core/tools/eval_cells.py`): persistent Python kernels with namespace state
+- Marketplace client (`vibe/core/tools/marketplace.py`): fetch and format plugin marketplace indexes; `/marketplace` command
+- LSP client (`vibe/core/tools/lsp.py`): JSON-RPC over stdio, server detection for Python/Rust/Go/TS, diagnostics and symbols
+- DAP client (`vibe/core/tools/dap.py`): debug adapter protocol, breakpoints, stack traces, stepping for debugpy/lldb-dap/dlv
+
 ## [3.2.9] - 2026-12-23
 
 ### Added

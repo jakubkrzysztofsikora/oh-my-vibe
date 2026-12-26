@@ -43,7 +43,11 @@ from vibe.core.paths._vibe_home import (
     default_local_managed_dir,
     restrict_vibe_home_permissions,
 )
-from vibe.core.paths.conventions import AGENTS_MD_FILENAME, AGENTS_MD_MAX_BYTES
+from vibe.core.paths.conventions import (
+    AGENTS_MD_FILENAME,
+    AGENTS_MD_MAX_BYTES,
+    IMPORTED_INSTRUCTION_FILENAMES,
+)
 
 __all__ = [
     "AGENTS_HOME",
@@ -58,6 +62,7 @@ __all__ = [
     "EXPERIMENT_HELD_EVAL_CACHE_FILE",
     "GLOBAL_ENV_FILE",
     "HISTORY_FILE",
+    "IMPORTED_INSTRUCTION_FILENAMES",
     "LOCAL_MANAGED_CONFIG_FILE",
     "LOCAL_MANAGED_DIR",
     "LOCAL_MANAGED_HOOKS_DIR",

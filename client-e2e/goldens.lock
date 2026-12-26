@@ -2927,43 +2927,43 @@ theme/ansi_light_selection 8d7ceadf45a2
 
 theme/auto_dark 754f989cf5b1
 
-theme/auto_light 61ee1d0e0f7f
+theme/auto_light 369486efa80c
 
 theme/button_hover_ansi_light b1e4f00b92b6
 
 theme/button_hover_mistral_dark b505b3e1b747
 
-theme/ctrl_c_while_busy be71b7575052
+theme/ctrl_c_while_busy 8c46db930e73
 
 theme/late_report aa4d3be39318
 
 theme/light_diff_body 6eb287ef15fc
 
-theme/select_auto 027e4142a2a4
+theme/select_auto cf2761fe8ed7
 
 theme/textual_dark c79f5d95e8a1
 
 theme/textual_dark_256_colors 84300525ece2
 
-theme/theme 130a2dc95058
+theme/theme 8d369dda1963
 
-theme/theme_cancel 003f4bb4a22e
+theme/theme_cancel f18fbea23dbf
 
-theme/theme_click 049b300fa202
+theme/theme_click b54c61656220
 
-theme/theme_diff_ansi 0a2eb0fc02bb
+theme/theme_diff_ansi 24d71f8c406d
 
-theme/theme_jk 506ca6b9c0ca
+theme/theme_jk 501e12de9e99
 
-theme/theme_preview_cancel e5edb8b55051
+theme/theme_preview_cancel 605b64030842
 
 theme/theme_scrollbar_drag f017ea2887ed
 
-theme/theme_select d2ee0fe08ae8
+theme/theme_select a18e3aa03c0f
 
-theme/theme_submit 0f188f69bd2b
+theme/theme_submit 25822b90f731
 
-theme/theme_while_busy cea3407ad239
+theme/theme_while_busy 2da668434aa0
 
 thinking/thinking 9465be628414
 

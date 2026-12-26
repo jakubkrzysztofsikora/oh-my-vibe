@@ -73,8 +73,8 @@ pub fn session_resume_message(
     // Each command alone on its line, so selecting the line copies just the command.
     let (on, off) = orange.map_or(("", ""), |code| (code, RESET));
     format!(
-        "\n{usage}\n\nTo continue this session, run:\n{on}vibe --continue{off}\n\
-         Or resume it by ID:\n{on}vibe --resume {session_id}{off}\n"
+        "\n{usage}\n\nTo continue this session, run:\n{on}omv --continue{off}\n\
+         Or resume it by ID:\n{on}omv --resume {session_id}{off}\n"
     )
 }
 

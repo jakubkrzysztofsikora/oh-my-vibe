@@ -103,7 +103,7 @@ fn argument_errors_use_public_command_name() {
     let error = Cli::try_parse_from(["/installed/bin/vibe-rs", "mcp", "remove"])
         .unwrap_err()
         .to_string();
-    assert!(error.contains("Usage: vibe mcp remove <NAME>"));
+    assert!(error.contains("Usage: omv mcp remove <NAME>"));
     assert!(!error.contains("vibe-rs"));
 }
 

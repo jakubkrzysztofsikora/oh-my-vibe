@@ -134,6 +134,24 @@ class ConfigView(ProtocolModel):
     enable_user_hints: bool = True
     # Keep every turn's details shown when reading an older app-server response (ADR 0014).
     collapse_turn_details: bool = False
+    # Keep diff additions green when reading an older app-server response (ADR 0014).
+    colorblind_mode: bool = False
+    # Named model roles mapping to model aliases; empty on older servers (ADR 0014).
+    model_roles: dict[str, str] = Field(default_factory=dict)
+    # S7-S22 feature flags; all default off on older servers (ADR 0014).
+    lsp_enabled: bool = False
+    dap_enabled: bool = False
+    memory_enabled: bool = False
+    stream_rules_enabled: bool = False
+    eval_cells_enabled: bool = False
+    web_search_providers_enabled: bool = False
+    symbol_preset: str = "unicode"
+    security_tools_enabled: bool = False
+    # S24: reasoning-core native sidecar; all default off on older servers (ADR 0014).
+    reasoning_core_enabled: bool = False
+    reasoning_core_copilot_mode: bool = False
+    reasoning_core_sidecar_port: int = 8765
+    reasoning_core_mamba_size: str = "auto"
     # Preserve @ file completion when reading an older app-server response (ADR 0014).
     enable_file_autocomplete: bool = True
     file_watcher_for_autocomplete: bool

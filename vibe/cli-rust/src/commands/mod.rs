@@ -1,5 +1,6 @@
 //! Slash commands: the table, dispatch, and the heavy /stress command.
 
+pub mod advisor;
 pub mod agent;
 pub mod branch;
 pub mod cd;
@@ -18,11 +19,14 @@ mod raw;
 pub mod reply;
 pub mod retry;
 pub mod retry_prompt;
+pub mod review;
+pub mod role;
 pub mod shell;
 pub mod simple;
 pub mod stress;
 pub mod submission;
 mod thinking;
+pub mod tree;
 pub mod waiting;
 pub mod whoami;
 

@@ -194,7 +194,7 @@ pub async fn show_update_prompt(
                         state.current_version, installed
                     )
                 ),
-                color_span(Style::default().add_modifier(Modifier::BOLD), "vibe")
+                color_span(Style::default().add_modifier(Modifier::BOLD), "omv")
             );
             Some(0)
         }

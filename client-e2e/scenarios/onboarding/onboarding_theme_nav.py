@@ -6,8 +6,8 @@ from e2e.app_server.scenario import Timeline, take_snapshot
 
 client_args = ("--setup",)
 request_methods = {"setup/status"}
-# Up to textual-light, Down back to ansi-dark, then nine Ups from ansi-dark:
-# eight reach `auto` and the ninth wraps to tokyo-night.
+# Up to textual-light, Down back to ansi-dark, then ten Ups from ansi-dark:
+# nine reach `auto` and the tenth wraps to tokyo-night.
 timeline: Timeline = [
     "\r",
     take_snapshot(),
@@ -15,6 +15,6 @@ timeline: Timeline = [
     take_snapshot(),
     "\x1b[B",
     take_snapshot(),
-    "\x1b[A" * 9,
+    "\x1b[A" * 10,
     take_snapshot(),
 ]

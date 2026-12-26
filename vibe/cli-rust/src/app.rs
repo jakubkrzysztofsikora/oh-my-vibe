@@ -228,6 +228,12 @@ pub struct Session {
     pub status: Status,
     /// Working directory resolved once at startup; sent on `session/start` and shown in the footer.
     pub cwd: Option<String>,
+    /// Git branch and dirty marker for the cwd, shown in the footer (e.g. `main *`).
+    pub git_segment: Option<String>,
+    /// Named model roles mapping role names to model aliases (S6).
+    pub model_roles: std::collections::HashMap<String, String>,
+    /// Whether advisor mode is on: a second model reviews each turn (S10).
+    pub advisor_enabled: bool,
     /// The folder the last `cwd::follow` left, for `/cd -`.
     pub previous_cwd: Option<String>,
     /// How the `!` shell reads quotes, from `initialize`; `None` from an older server.
@@ -1027,6 +1033,8 @@ pub struct App {
     pub chat_input: ChatInput,
     pub vim: crate::vim::Vim,
     pub session: Session,
+    /// The reasoning-core sidecar process, when enabled (S24).
+    pub reasoning_core_sidecar: Option<crate::reasoning_core::Sidecar>,
     pub agents: Agents,
     pub view: View,
     pub selection: SelectionState,

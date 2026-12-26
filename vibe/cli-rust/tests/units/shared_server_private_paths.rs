@@ -27,9 +27,9 @@ const PRIVATE_SPAWNS: [(&str, &str, &str); 8] = [
         "Connect::Spawn",
         "-p, --prompt-file, --agent-socket",
     ),
-    ("mcp_command.rs", "Client::spawn", "vibe mcp"),
-    ("config_command.rs", "Client::spawn", "vibe config"),
-    ("run_server/pool.rs", "MuxClient::spawn", "vibe run-server"),
+    ("mcp_command.rs", "Client::spawn", "omv mcp"),
+    ("config_command.rs", "Client::spawn", "omv config"),
+    ("run_server/pool.rs", "MuxClient::spawn", "omv run-server"),
     ("setup/rounds.rs", "Client::spawn", "--setup"),
     (
         "setup/preloop.rs",

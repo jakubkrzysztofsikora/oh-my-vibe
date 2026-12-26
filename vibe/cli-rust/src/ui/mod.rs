@@ -86,6 +86,7 @@ mod storage_review;
 pub mod storage_rows;
 mod styled_text;
 pub mod subagent_list;
+pub mod symbols;
 pub mod tab_cells;
 pub mod task_output;
 pub mod tasks_window;

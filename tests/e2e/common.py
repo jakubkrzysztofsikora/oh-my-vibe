@@ -25,7 +25,7 @@ class SpawnedVibeProcessFixture(Protocol):
     ) -> AbstractContextManager[tuple[pexpect.spawn, io.StringIO]]: ...
 
 
-VIBE_EXECUTABLE = str(Path(sys.executable).with_name("vibe"))
+VIBE_EXECUTABLE = str(Path(sys.executable).with_name("omv"))
 # The Rust CLI a test runs, set by the `rust_cli` fixture.
 RUST_CLI_ENV = "VIBE_E2E_RUST_CLI"
 

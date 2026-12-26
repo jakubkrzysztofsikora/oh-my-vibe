@@ -1,4 +1,4 @@
-//! `vibe status` and `vibe stop` against fake shared app servers.
+//! `omv status` and `omv stop` against fake shared app servers.
 
 use std::time::Duration;
 
@@ -120,7 +120,7 @@ async fn status_says_when_none_runs_or_one_does_not_answer() {
     shown.unwrap();
     let out = printed(out);
     assert!(out.contains("(pid 4343) is not answering ("), "{out}");
-    assert!(out.contains("Run `vibe stop --force` to end it."), "{out}");
+    assert!(out.contains("Run `omv stop --force` to end it."), "{out}");
 }
 
 #[tokio::test]
@@ -205,8 +205,8 @@ async fn stop_asks_before_stopping_a_turn_and_leaves_it_on_no() {
         out.contains("has sessions in a turn:\n  working           s1"),
         "{out}"
     );
-    assert!(out.contains("Left it running. `vibe stop --yes`"), "{out}");
-    assert!(!out.contains("vibe --resume"), "{out}");
+    assert!(out.contains("Left it running. `omv stop --yes`"), "{out}");
+    assert!(!out.contains("omv --resume"), "{out}");
 }
 
 #[tokio::test]
@@ -233,7 +233,7 @@ async fn stop_on_yes_forces_the_stop_and_prints_how_to_resume() {
         "{out}"
     );
     assert!(
-        out.ends_with("To resume one:\n  vibe --resume s1\n  vibe --resume s2\n"),
+        out.ends_with("To resume one:\n  omv --resume s1\n  omv --resume s2\n"),
         "{out}"
     );
 }
@@ -261,7 +261,7 @@ async fn a_turn_that_ends_before_the_confirmed_stop_gets_no_resume_line() {
         out.ends_with("Stopped. Shared app server 3.2.0+r.abc (pid 5151) has exited.\n"),
         "{out}"
     );
-    assert!(!out.contains("vibe --resume"), "{out}");
+    assert!(!out.contains("omv --resume"), "{out}");
 }
 
 #[tokio::test]
@@ -285,7 +285,7 @@ async fn stop_with_yes_asks_nothing_and_an_idle_server_just_stops() {
     assert!(stopped, "{out}");
     assert_eq!(asked, 0);
     assert_eq!(heard[0]["force"], true);
-    assert!(!out.contains("vibe --resume"), "{out}");
+    assert!(!out.contains("omv --resume"), "{out}");
 }
 
 #[tokio::test]
@@ -314,7 +314,7 @@ async fn stop_reports_a_refusal_and_a_server_that_does_not_answer() {
         "{out}"
     );
     assert!(
-        out.contains("`vibe stop --force` ends its process."),
+        out.contains("`omv stop --force` ends its process."),
         "{out}"
     );
 }
@@ -365,7 +365,7 @@ async fn stop_says_a_server_too_busy_to_check_it_did_not_stop_and_ends_nothing()
     assert_eq!(
         out,
         "Shared app server 3.2.0+r.abc (pid 5151) is too busy to check this CLI right now (too \
-         many connections waiting to be checked), so it did not stop. Run `vibe stop` again in a \
+         many connections waiting to be checked), so it did not stop. Run `omv stop` again in a \
          moment.\n"
     );
 }
@@ -426,7 +426,7 @@ async fn stop_asks_again_a_server_that_binds_its_socket_while_waited_for() {
     let lock = fixture.register("a", 5151, 0);
     let stopping = json!({"vibeHello": 1, "ok": true, "stopping": true, "sessions": []});
     let server = async {
-        // No socket at first: the server binds it while `vibe stop` waits for its lock.
+        // No socket at first: the server binds it while `omv stop` waits for its lock.
         tokio::time::sleep(Duration::from_millis(100)).await;
         answer_each(fixture.listen("a"), vec![stopping], lock).await
     };
@@ -447,10 +447,10 @@ async fn a_second_hello_that_fails_is_the_one_reported() {
     let fixture = Fixture::new();
     let lock = fixture.register("a", 5151, 0);
     let server = async {
-        // The socket appears while `vibe stop` waits, then the server hangs up on the hello.
+        // The socket appears while `omv stop` waits, then the server hangs up on the hello.
         tokio::time::sleep(Duration::from_millis(100)).await;
         hang_up(fixture.listen("a")).await;
-        // Still running well after `vibe stop` checked its lock.
+        // Still running well after `omv stop` checked its lock.
         tokio::time::sleep(Duration::from_millis(300)).await;
         drop(lock);
     };
@@ -465,7 +465,7 @@ async fn a_second_hello_that_fails_is_the_one_reported() {
     assert!(out.contains("is not taking connections"), "{out}");
     assert!(out.contains("(pid 5151) is not answering ("), "{out}");
     assert!(
-        out.ends_with("`vibe stop --force` ends its process.\n"),
+        out.ends_with("`omv stop --force` ends its process.\n"),
         "{out}"
     );
 }
@@ -585,7 +585,7 @@ async fn a_server_that_exits_after_the_busy_answer_still_gets_its_resume_lines()
     assert_eq!(asked, 1);
     assert!(out.contains("has exited.\n"), "{out}");
     assert!(
-        out.ends_with("To resume one:\n  vibe --resume s1\n"),
+        out.ends_with("To resume one:\n  omv --resume s1\n"),
         "{out}"
     );
 }
@@ -608,12 +608,11 @@ fn session_options_with_status_or_stop_are_refused_with_the_prompt_hint() {
     assert_eq!(refusal(&["vibe", "-c", "mcp", "list"]), None);
     let message = refusal(&["vibe", "-c", "--yolo", "stop"]).unwrap();
     assert!(
-        message.starts_with(
-            "error: `vibe stop` takes no session option (--continue, --auto-approve)."
-        ),
+        message
+            .starts_with("error: `omv stop` takes no session option (--continue, --auto-approve)."),
         "{message}"
     );
-    assert!(message.ends_with("`vibe [options] -- stop`."), "{message}");
+    assert!(message.ends_with("`omv [options] -- stop`."), "{message}");
     assert!(refusal(&["vibe", "--model", "m", "status"])
         .unwrap()
         .contains("(--model)"));
@@ -625,17 +624,14 @@ fn a_session_option_after_status_or_stop_gets_the_prompt_hint_too() {
 
     let message = refusal(&["vibe", "status", "--model", "m"]).unwrap();
     assert!(
-        message.starts_with("error: `vibe status` takes no session option (--model)."),
+        message.starts_with("error: `omv status` takes no session option (--model)."),
         "{message}"
     );
-    assert!(
-        message.ends_with("`vibe [options] -- status`."),
-        "{message}"
-    );
+    assert!(message.ends_with("`omv [options] -- status`."), "{message}");
     // As typed after the command.
     assert!(refusal(&["vibe", "stop", "--yes", "-c"])
         .unwrap()
-        .contains("`vibe stop` takes no session option (-c)."));
+        .contains("`omv stop` takes no session option (-c)."));
     assert!(refusal(&["vibe", "stop", "-c", "--yes"])
         .unwrap()
         .contains("(-c)."));
@@ -645,7 +641,7 @@ fn a_session_option_after_status_or_stop_gets_the_prompt_hint_too() {
     // Named once, before and after the command.
     assert!(refusal(&["vibe", "--model", "m", "status", "--model", "n"])
         .unwrap()
-        .contains("`vibe status` takes no session option (--model)."));
+        .contains("`omv status` takes no session option (--model)."));
     // Anything after the command is refused, with the same way to send the prompt.
     assert!(refusal(&["vibe", "status", "--nope"])
         .unwrap()
@@ -675,7 +671,7 @@ fn update_before_status_is_refused_as_its_check_upgrade_rewrite() {
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     assert!(session_option_refusal(&args)
         .unwrap()
-        .contains("`vibe status` takes no session option (--check-upgrade)."));
+        .contains("`omv status` takes no session option (--check-upgrade)."));
 }
 
 #[test]

@@ -986,6 +986,62 @@ class VibeConfigSchema(ConfigSchema):  # noqa: PLR0904 - the effective config re
             " default model."
         ),
     )
+    # Named model roles (e.g. "smol", "plan") mapping to model aliases in `models`.
+    model_roles: Annotated[dict[str, str], WithReplaceMerge()] = Field(
+        default_factory=dict,
+        description=(
+            "Named model roles mapping to model aliases, e.g. "
+            '"smol" = "mistral-small". Switch with /role <name>.'
+        ),
+    )
+    # S7: LSP tool enabled.
+    lsp_enabled: Annotated[bool, WithReplaceMerge()] = Field(
+        default=False, description="Enable the LSP tool for diagnostics, symbols, and renames."
+    )
+    # S8: DAP debugger tool enabled.
+    dap_enabled: Annotated[bool, WithReplaceMerge()] = Field(
+        default=False, description="Enable the DAP debugger tool (lldb-dap/dlv/debugpy)."
+    )
+    # S9: Curated memory tools enabled.
+    memory_enabled: Annotated[bool, WithReplaceMerge()] = Field(
+        default=False, description="Enable curated memory tools (retain/recall/reflect/learn)."
+    )
+    # S12: Time-traveling stream rules enabled.
+    stream_rules_enabled: Annotated[bool, WithReplaceMerge()] = Field(
+        default=False, description="Enable time-traveling stream rules (mid-token abort and retry)."
+    )
+    # S14: Eval cells enabled.
+    eval_cells_enabled: Annotated[bool, WithReplaceMerge()] = Field(
+        default=False, description="Enable persistent Python/JS eval cells with tool re-entry."
+    )
+    # S16: Multi-provider web search enabled.
+    web_search_providers_enabled: Annotated[bool, WithReplaceMerge()] = Field(
+        default=False, description="Enable multi-provider web_search with NVD/OSV/KEV lookups."
+    )
+    # S18: Symbol preset (unicode/nerd/ascii).
+    symbol_preset: Annotated[str, WithReplaceMerge()] = Field(
+        default="unicode", description="Symbol preset for UI glyphs: unicode, nerd, or ascii."
+    )
+    # S22: Setting-gated security tools.
+    security_tools_enabled: Annotated[bool, WithReplaceMerge()] = Field(
+        default=False, description="Enable security_scan, generate_image, and GitHub tools."
+    )
+    # S24: reasoning-core native sidecar integration.
+    reasoning_core_enabled: Annotated[bool, WithReplaceMerge()] = Field(
+        default=False,
+        description="Enable reasoning-core pre-write containment sidecar (Mamba-3 SSM scoring).",
+    )
+    reasoning_core_copilot_mode: Annotated[bool, WithReplaceMerge()] = Field(
+        default=False,
+        description="Reasoning-core copilot mode: advisory scoring without hard blocks.",
+    )
+    reasoning_core_sidecar_port: Annotated[int, WithReplaceMerge()] = Field(
+        default=8765, description="Port for the reasoning-core sidecar daemon."
+    )
+    reasoning_core_mamba_size: Annotated[str, WithReplaceMerge()] = Field(
+        default="auto",
+        description="Mamba-3 model size: auto (RAM-based), 893m, or 1.5b.",
+    )
     # Other names for catalog models (model ID -> names), populated at runtime
     # by the model catalog layer: a pin on one of them selects that model.
     catalog_model_aliases: Annotated[dict[str, list[str]], WithReplaceMerge()] = Field(
@@ -1589,6 +1645,13 @@ class VibeConfigSchema(ConfigSchema):  # noqa: PLR0904 - the effective config re
             "Once a turn's final answer arrives, collapse its intermediate "
             "messages, reasoning and tool calls into one 'Worked for' group "
             "above the answer; a click on the group shows them."
+        ),
+    )
+    colorblind_mode: Annotated[bool, WithReplaceMerge()] = Field(
+        default=False,
+        description=(
+            "Render diff additions in blue instead of green for colorblind "
+            "accessibility."
         ),
     )
     enable_file_autocomplete: Annotated[bool, WithReplaceMerge()] = Field(

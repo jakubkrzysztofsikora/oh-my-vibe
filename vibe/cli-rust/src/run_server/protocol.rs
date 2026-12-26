@@ -1,4 +1,4 @@
-//! The `vibe run-server` wire types, validated without echoing any value.
+//! The `omv run-server` wire types, validated without echoing any value.
 
 use std::collections::BTreeMap;
 
@@ -28,11 +28,11 @@ impl Request {
             return Err("jsonrpc must be \"2.0\"".into());
         }
         let Some(Value::String(method)) = message.remove("method") else {
-            return Err("vibe run-server takes requests only, with a string method".into());
+            return Err("omv run-server takes requests only, with a string method".into());
         };
         let id = message.remove("id").unwrap_or(Value::Null);
         if !(id.is_string() || id.is_i64() || id.is_u64()) {
-            return Err("vibe run-server takes requests only, with a string or integer id".into());
+            return Err("omv run-server takes requests only, with a string or integer id".into());
         }
         let params = match message.remove("params") {
             None | Some(Value::Null) => json!({}),

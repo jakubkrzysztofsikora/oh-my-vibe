@@ -326,6 +326,8 @@ mod loops_form;
 mod loops_run;
 #[path = "units/loops_telemetry.rs"]
 mod loops_telemetry;
+#[path = "units/magic_keywords.rs"]
+mod magic_keywords;
 #[path = "units/markdown_cache.rs"]
 mod markdown_cache;
 #[path = "units/markdown_links.rs"]

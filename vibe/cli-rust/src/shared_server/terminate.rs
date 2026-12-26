@@ -1,4 +1,4 @@
-//! `vibe stop --force` on a server that does not answer: end only the pid of a registration
+//! `omv stop --force` on a server that does not answer: end only the pid of a registration
 //! whose lock is known to be held, never a process name. SIGTERM then SIGKILL on POSIX;
 //! `TerminateProcess` on Windows, on a handle opened before any check.
 
@@ -136,7 +136,7 @@ pub async fn terminate(
         if wait_until_free(&entry.lock, wait).await {
             writeln!(
                 out,
-                "Ended pid {pid}. `vibe --resume` lists its sessions to resume."
+                "Ended pid {pid}. `omv --resume` lists its sessions to resume."
             )?;
             return Ok(true);
         }
@@ -151,14 +151,14 @@ fn signalable(pid: u32) -> Option<libc::pid_t> {
     (pid > 1 && pid as u32 != std::process::id()).then_some(pid)
 }
 
-/// The exit code a server ended by `vibe stop --force` gets on Windows.
+/// The exit code a server ended by `omv stop --force` gets on Windows.
 pub const FORCED_EXIT_CODE: u32 = 1;
 
 /// How long after its server registered a process may have started and still be that server:
 /// the server registers after it starts, so only clock rounding puts its start after.
 const START_SLACK_MS: i64 = 1_000;
 
-/// What `vibe stop --force` may do, on Windows, with the process it opened for a registration's
+/// What `omv stop --force` may do, on Windows, with the process it opened for a registration's
 /// pid.
 #[derive(Debug, PartialEq, Eq)]
 pub enum ForceCheck {
@@ -294,7 +294,7 @@ pub async fn terminate(
     if wait_until_free(&entry.lock, timings.term + timings.kill).await {
         writeln!(
             out,
-            "Ended pid {pid}. `vibe --resume` lists its sessions to resume."
+            "Ended pid {pid}. `omv --resume` lists its sessions to resume."
         )?;
         return Ok(true);
     }

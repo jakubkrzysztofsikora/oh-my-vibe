@@ -121,6 +121,41 @@ pub fn read_collapse_turn_details(result: &Value) -> bool {
     config(result).collapse_turn_details
 }
 
+/// Whether diff additions render blue instead of green (config `colorblind_mode`).
+pub fn read_colorblind_mode(result: &Value) -> bool {
+    config(result).colorblind_mode
+}
+
+/// The symbol preset for UI glyphs (config `symbol_preset`).
+pub fn read_symbol_preset(result: &Value) -> String {
+    config(result).symbol_preset.clone()
+}
+
+/// Whether the reasoning-core sidecar is enabled (config `reasoning_core_enabled`).
+pub fn read_reasoning_core_enabled(result: &Value) -> bool {
+    config(result).reasoning_core_enabled
+}
+
+/// Whether reasoning-core copilot mode is on (config `reasoning_core_copilot_mode`).
+pub fn read_reasoning_core_copilot_mode(result: &Value) -> bool {
+    config(result).reasoning_core_copilot_mode
+}
+
+/// The reasoning-core sidecar port (config `reasoning_core_sidecar_port`).
+pub fn read_reasoning_core_sidecar_port(result: &Value) -> u16 {
+    config(result).reasoning_core_sidecar_port
+}
+
+/// The reasoning-core Mamba size (config `reasoning_core_mamba_size`).
+pub fn read_reasoning_core_mamba_size(result: &Value) -> String {
+    config(result).reasoning_core_mamba_size.clone()
+}
+
+/// The named model roles mapping (config `model_roles`).
+pub fn read_model_roles(result: &Value) -> std::collections::HashMap<String, String> {
+    config(result).model_roles.clone()
+}
+
 /// Whether Ctrl+D asks for a second press (config `ask_confirmation_on_exit`).
 pub fn read_ask_confirmation_on_exit(result: &Value) -> bool {
     config(result).ask_confirmation_on_exit

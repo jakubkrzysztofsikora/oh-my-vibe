@@ -1,4 +1,4 @@
-//! The lines `vibe status` and `vibe stop` print.
+//! The lines `vibe status` and `omv stop` print.
 
 use vibe_rs::shared_server::hello::{HelloAnswer, HelloFailure, SharedSession};
 use vibe_rs::shared_server::registry::SharedServerEntry;
@@ -72,7 +72,7 @@ fn a_session_line_shows_what_is_known_and_a_session_no_client_holds() {
         session_line(&session),
         "  waiting_for_user  s1  (no client)"
     );
-    assert_eq!(resume_line(&session), "  vibe --resume s1");
+    assert_eq!(resume_line(&session), "  omv --resume s1");
 }
 
 #[test]
@@ -90,13 +90,13 @@ fn a_refusal_names_the_error_and_its_reason() {
 fn status_offers_force_only_for_a_server_stop_can_signal() {
     let timed_out = unanswered_status(&entry(), &HelloFailure::TimedOut);
     assert!(
-        timed_out.ends_with("Run `vibe stop --force` to end it."),
+        timed_out.ends_with("Run `omv stop --force` to end it."),
         "{timed_out}"
     );
 
     let other_user = unanswered_status(&entry(), &HelloFailure::OtherUser(501));
     assert!(!other_user.contains("--force"), "{other_user}");
-    assert!(other_user.ends_with("It runs as another user: `vibe stop` does not end it."));
+    assert!(other_user.ends_with("It runs as another user: `omv stop` does not end it."));
 }
 
 #[test]
@@ -114,7 +114,7 @@ fn a_pipe_that_stays_busy_reads_as_not_answering_not_as_starting() {
     // `vibe status` offers to end it, as for a hello that times out.
     assert_eq!(
         status_failure_line(&entry(), &HelloFailure::Busy),
-        "Shared app server 3.2.0+r.abc (pid 5151) is not answering (every instance of its pipe stayed busy: it takes no connection). Run `vibe stop --force` to end it."
+        "Shared app server 3.2.0+r.abc (pid 5151) is not answering (every instance of its pipe stayed busy: it takes no connection). Run `omv stop --force` to end it."
     );
     assert_eq!(
         status_failure_line(&entry(), &HelloFailure::TimedOut),

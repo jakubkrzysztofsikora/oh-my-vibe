@@ -1,13 +1,13 @@
 ---
 name: "cli"
-description: "Reference for the Vibe CLI, the terminal app you (the model) are running in: its flags and subcommands, every slash command, keybindings, `@` file and plugin mentions, the footer, the input queue, terminal UI settings, exit, update, version and resume.\n\nLOAD when, in the Vibe CLI, the user:\n- asks what a flag, subcommand, slash command or key does, or how to do something in the terminal UI;\n- asks how to quit, update, resume, interrupt, copy, or queue prompts;\n- is unsure whether a command or flag exists \u2014 this skill lists every one.\n\nFacts every Vibe app shares (config, sessions, models, agents, skills, hooks, MCP, plugins, env vars) are in `vibe:vibe`."
+description: "Reference for the Vibe CLI, the terminal app you (the model) are running in: its flags and subcommands, every slash command, keybindings, `@` file and plugin mentions, the footer, the input queue, terminal UI settings, exit, update, version and resume.\n\nLOAD when, in the Vibe CLI, the user:\n- asks what a flag, subcommand, slash command or key does, or how to do something in the terminal UI;\n- asks how to quit, update, resume, interrupt, copy, or queue prompts;\n- is unsure whether a command or flag exists \u2014 this skill lists every one.\n\nFacts every Vibe app shares (config, sessions, models, agents, skills, hooks, MCP, plugins, env vars) are in `omv:vibe`."
 user-invocable: false
 ---
 
 # Vibe CLI
 
 You are running in the **Vibe CLI**, Mistral Vibe's terminal app. This skill covers
-what the CLI adds on top of the shared Vibe facts in `vibe:vibe`: its command line,
+what the CLI adds on top of the shared Vibe facts in `omv:vibe`: its command line,
 its slash commands and its terminal UI.
 
 ## Lifecycle: Exit, Update, Version, Resume
@@ -113,27 +113,27 @@ session instead, since a running Vibe locks its own files. With
 `UV_SYSTEM_CERTS=true` (uv 0.11+), and printed uv commands carry
 `--system-certs`, unless `UV_SYSTEM_CERTS` or `UV_NATIVE_TLS` is already set;
 the install script defaults to it. Disable via `enable_update_checks
-= false`. Run `vibe update` (equivalent to `vibe --check-upgrade`) to check
+= false`. Run `omv update` (equivalent to `omv --check-upgrade`) to check
 immediately, prompt to install a newer version if one exists, and exit. Initial
 install: `uv tool install --python 3.14 mistral-vibe` (`--python 3.14` keeps uv off
 Python versions the dependencies ship no wheels for yet, such as 3.15).
 
 ### Version
 
-`vibe --version` (or `-v`) prints it and exits. Not shown anywhere in-session.
+`omv --version` (or `-v`) prints it and exits. Not shown anywhere in-session.
 
 ### Resume
 
-- `vibe -c` / `--continue`: the last session used in this terminal in the
+- `omv -c` / `--continue`: the last session used in this terminal in the
   current folder (it moves on a new session's first message, or when a saved
   session is reopened); otherwise the folder's most recent session. Works with
   `-p` too. The terminal is the tty device on macOS/Linux, the console window
   or `WT_SESSION` on Windows; `VIBE_TERMINAL_KEY` overrides it, and an empty
   value means "no terminal" (folder rule only).
-- `vibe --resume [SESSION_ID]`: specific session; without an id, opens the
+- `omv --resume [SESSION_ID]`: specific session; without an id, opens the
   Sessions page once the session is ready.
-- `vibe --session-id UUID`: starts the new session under that ID (a hyphenated
-  UUID, any case), so a launcher can reopen it later with `vibe --resume UUID`.
+- `omv --session-id UUID`: starts the new session under that ID (a hyphenated
+  UUID, any case), so a launcher can reopen it later with `omv --resume UUID`.
   Works with `-p` too (a saved ID exits 1, an ID open elsewhere exits 2); not
   with `-c`/`--resume`.
   Startup fails when a saved session already has the ID, or a session open
@@ -147,7 +147,7 @@ Python versions the dependencies ship no wheels for yet, such as 3.15).
 - Terminal program resume (OSC 7577): when the terminal sets `OSC7577_TOKEN`
   (scrubbed from the environment at startup so child processes never inherit
   it), Vibe reports the command needed to reopen the active session
-  (`vibe … --resume <id>` once persisted, `vibe … --session-id <id>` before
+  (`omv … --resume <id>` once persisted, `omv … --session-id <id>` before
   for a session started with that flag) and updates it on session, flag,
   or working-directory changes. User-initiated exits (`/exit`, `Ctrl+C`,
   `Ctrl+D`, `SIGINT`) emit `clear=1` to clear the terminal's record;
@@ -167,7 +167,7 @@ overridable with `VIBE_CLI_OIDC_MIGRATION_MODE`) and legacy
 `VIBE_CLI_OIDC_MIGRATION_ENABLED=1` or `0`), interactive CLI users running a session with a
 configured public Mistral SaaS provider holding a Vibe chat-plan API key
 (stored in the OS keyring or `~/.vibe/.env`, or exported in the shell as
-`MISTRAL_API_KEY` — not CI, not `vibe -p`, not `VIBE_AUTH_MECHANISM=api_key`,
+`MISTRAL_API_KEY` — not CI, not `omv -p`, not `VIBE_AUTH_MECHANISM=api_key`,
 and not a private-org or custom-console key) are prompted to switch to Mistral
 account sign-in (OIDC). Pay-as-you-go API-plan keys (`AccountPlanKind.API`) are
 excluded by default unless the separate `vibe_cli_oidc_migration_include_payg`
@@ -244,7 +244,7 @@ the input straight to the composer:
 
 To bring the prompt back before the 7-day cooldown expires, remove the
 `[oidc_migration]` section (or its `cooldown_until` key) from
-`$VIBE_HOME/cache.toml`, or run `vibe --setup` at any time to switch manually.
+`$VIBE_HOME/cache.toml`, or run `omv --setup` at any time to switch manually.
 
 ### Mistral Account Sign-In 401 Recovery Prompt
 
@@ -274,7 +274,7 @@ HTTP 401:
   prompt. PAYG/`workspace`, `codestral`, `admin`, private-org
   (`organization_kind == "P"`), custom-tenant, unknown, and unseen keys,
   exported shell `MISTRAL_API_KEY` (`process_env`), CI, non-CLI clients
-  (Desktop, `vibe-acp`, `vibe -p`), `VIBE_AUTH_MECHANISM=api_key`,
+  (Desktop, `omv-acp`, `omv -p`), `VIBE_AUTH_MECHANISM=api_key`,
   custom/self-hosted consoles, and non-Mistral providers are excluded and keep
   the standard API-key error flow.
 
@@ -297,7 +297,7 @@ and forwards the input straight to the composer:
 
 ## Terminal UI Settings
 
-These `config.toml` keys (listed under Key Settings in `vibe:vibe`) only change the terminal UI.
+These `config.toml` keys (listed under Key Settings in `omv:vibe`) only change the terminal UI.
 
 `cursor_blink` controls the main input cursor. Change it through `/config`, or
 edit `config.toml` and run `/reload`; no restart is needed.
@@ -423,34 +423,34 @@ set -g set-titles-string '#T'
 ## CLI Parameters
 
 ```
-vibe [PROMPT]                       # Start interactive session with optional prompt
-vibe -p TEXT / --prompt TEXT         # Programmatic mode using `default_agent` and `default_approval_policy`, one-shot, exit. Calls needing approval are denied, so an agent's `[tools.bash] allowlist` limits the shell to those commands
-vibe -p TEXT --auto-approve          # Programmatic mode with all tool calls approved, except those handing sudo a password
-vibe --agent NAME                   # Select the agent (falls back to `default_agent` config). A policy name still selects that approval policy
-vibe --approval-policy NAME         # Select the approval policy: ask, accept-edits, smart-approve, auto-approve (falls back to `default_approval_policy`, whatever the agent)
-vibe --smart-approve                # Same as --approval-policy smart-approve
-vibe --auto-approve / --yolo         # Approve all tool calls, except those handing sudo a password: a new or resumed session runs in the auto-approve policy, whatever its agent; a resumed session saves it in place of its previous policy
-vibe --workdir DIR                  # Change working directory
-vibe --worktree NAME                # Create/reuse a git worktree under $VIBE_HOME/worktrees on branch NAME and run inside it. Auto-cleanup only for worktrees Vibe created this run and only after a session started; reused worktrees and attached (pre-existing) branches are kept unless confirmed. -p sessions keep worktrees. Ignored with --setup/--check-upgrade.
-vibe --worktree                     # Same, but Vibe picks an unused name from the prompt (a random slug when there is no prompt) on a vibe/<name> branch, and never reuses an existing worktree. The prompt must precede the flag or follow a `--`, since --worktree otherwise reads it as NAME.
-vibe --add-dir DIR                  # Extra working dir loaded for context (repeatable). Implicitly trusted.
-vibe --trust                        # Trust cwd for this invocation only (not persisted). Skips the trust prompt.
-vibe -c / --continue                # Continue this terminal's last session in cwd, else the latest in cwd
-vibe --resume [SESSION_ID]          # Resume a specific session
-vibe --session-id UUID              # Start the new session under this ID, to resume it later with --resume
-vibe -v / --version                 # Show version
-vibe --setup                        # Run onboarding/setup
-vibe logout                         # Sign out of Mistral Vibe and clear stored credentials
-vibe update / vibe --check-upgrade  # Check for a Vibe update now, prompt to install it, and exit
-vibe --max-turns N                  # Max assistant turns (programmatic mode)
-vibe --max-price DOLLARS            # Max cumulative run cost, root + subagents; models priced 0 are free (programmatic mode)
-vibe --max-tokens N                 # Max cumulative run tokens, root + subagents (programmatic mode)
-vibe --system-prompt-file PATH      # Replace Vibe's own system prompt instructions with PATH's text (programmatic mode)
-vibe --model ALIAS                  # Model alias for this new session, not saved
-vibe --thinking LEVEL               # Thinking level of the session's model, not saved
-vibe --enabled-tools TOOL           # Enable specific tools (repeatable)
-vibe --disabled-tools TOOL          # Disable specific tools (repeatable)
-vibe --output text|json|streaming   # Output format (programmatic mode)
+omv [PROMPT]                       # Start interactive session with optional prompt
+omv -p TEXT / --prompt TEXT         # Programmatic mode using `default_agent` and `default_approval_policy`, one-shot, exit. Calls needing approval are denied, so an agent's `[tools.bash] allowlist` limits the shell to those commands
+omv -p TEXT --auto-approve          # Programmatic mode with all tool calls approved, except those handing sudo a password
+omv --agent NAME                   # Select the agent (falls back to `default_agent` config). A policy name still selects that approval policy
+omv --approval-policy NAME         # Select the approval policy: ask, accept-edits, smart-approve, auto-approve (falls back to `default_approval_policy`, whatever the agent)
+omv --smart-approve                # Same as --approval-policy smart-approve
+omv --auto-approve / --yolo         # Approve all tool calls, except those handing sudo a password: a new or resumed session runs in the auto-approve policy, whatever its agent; a resumed session saves it in place of its previous policy
+omv --workdir DIR                  # Change working directory
+omv --worktree NAME                # Create/reuse a git worktree under $VIBE_HOME/worktrees on branch NAME and run inside it. Auto-cleanup only for worktrees Vibe created this run and only after a session started; reused worktrees and attached (pre-existing) branches are kept unless confirmed. -p sessions keep worktrees. Ignored with --setup/--check-upgrade.
+omv --worktree                     # Same, but Vibe picks an unused name from the prompt (a random slug when there is no prompt) on a vibe/<name> branch, and never reuses an existing worktree. The prompt must precede the flag or follow a `--`, since --worktree otherwise reads it as NAME.
+omv --add-dir DIR                  # Extra working dir loaded for context (repeatable). Implicitly trusted.
+omv --trust                        # Trust cwd for this invocation only (not persisted). Skips the trust prompt.
+omv -c / --continue                # Continue this terminal's last session in cwd, else the latest in cwd
+omv --resume [SESSION_ID]          # Resume a specific session
+omv --session-id UUID              # Start the new session under this ID, to resume it later with --resume
+omv -v / --version                 # Show version
+omv --setup                        # Run onboarding/setup
+omv logout                         # Sign out of Mistral Vibe and clear stored credentials
+omv update / omv --check-upgrade  # Check for a Vibe update now, prompt to install it, and exit
+omv --max-turns N                  # Max assistant turns (programmatic mode)
+omv --max-price DOLLARS            # Max cumulative run cost, root + subagents; models priced 0 are free (programmatic mode)
+omv --max-tokens N                 # Max cumulative run tokens, root + subagents (programmatic mode)
+omv --system-prompt-file PATH      # Replace Vibe's own system prompt instructions with PATH's text (programmatic mode)
+omv --model ALIAS                  # Model alias for this new session, not saved
+omv --thinking LEVEL               # Thinking level of the session's model, not saved
+omv --enabled-tools TOOL           # Enable specific tools (repeatable)
+omv --disabled-tools TOOL          # Disable specific tools (repeatable)
+omv --output text|json|streaming   # Output format (programmatic mode)
 ```
 
 Programmatic mode never prompts for approval: a tool call that needs it is
@@ -464,9 +464,9 @@ A text run whose agent finishes without an answer says so on stderr.
 
 - `/help` - Show help message
 - `/config` - Full-screen settings page. A sidebar groups the settings by theme: Common (the most used ones, also listed in their own group), then Models, Permissions, Interface, Agents, Tools & MCP, Voice, Git & PRs, Network, Privacy & logs, Advanced and Experimental. `Tab`/`←→` switch between the sidebar and the settings, `Enter` on a group opens it, and a click on a group opens it too; a narrow terminal shows one pane at a time and `Esc` goes back from the settings to the groups. Each setting shows its readable name and value (`● On`/`○ Off` for booleans), with a badge (user / project / session / env / admin / managed) when a layer above the defaults sets it; a details pane beside or under the list shows where its value comes from, its default and its description (`Shift+↑↓` or the wheel scrolls a long one). `/` searches every setting by name, key or description, arrows move, Enter edits. Editing happens in the details pane (the whole settings pane on narrower terminals, the list stays in view beside it when wide): On/Off and closed-set fields (theme, models) pick from a list with `↑↓` and save with Enter, scalars edit in a box that works like the composer (same editing keys, selection with Shift or the mouse, double/triple click for a word/line, the copy keys, `Ctrl+X`, and `Cmd+Z`/`Cmd+Y` undo/redo; a long value scrolls with the wheel or the scrollbar on the box's border) with Enter to save, lists and complex fields edit as one item per line or JSON with `Ctrl+S` to save, and Esc cancels; the sidebar and the settings list stay clickable, and a click on another group or setting leaves the editor when nothing changed; with unsaved changes the editor stays open and says how to save or discard them. The pane shows the setting's description in sections whose titles carry their keys (`↑↓/jk choose` beside Value, `Tab change` beside Save to); Save to lists the writable layers as rows (user config, project config, this session) that `Tab` or a click chooses, a warning when a higher layer such as the project config still sets the value so saving to the chosen target would not change it, and every layer that sets it, the one in effect first; a field the organization's admin config or the MDM managed config (`managed_config.toml`) sets opens read-only (`↑↓` scrolls a long value) and says the administrator sets it. Edits persist to the layer the value comes from (the user config `~/.vibe/config.toml` for default-sourced values), `Tab` cycles the save target through the project config (`.vibe/config.toml`, when the project layer is active) and the ephemeral session override (until restart), and `Ctrl+R` clears the field one writable layer at a time toward the default. The `tools` field opens a grouped tool list with a per-tool config editor (permission, allow/deny lists, `Ctrl+E` for raw JSON). Enabling/disabling whole MCP servers or connectors stays in `/mcp`.
-- `/model` - Select active model. The picker's `/` focuses a fuzzy search that filters the list live; arrows move, Enter saves to config, `s` keeps the pick for this session only, Esc leaves search, clears the filter, then closes. When your plan locks a model, opening the picker checks for models a plan upgrade unlocked ("· Checking for new models…" next to the title) and adds them to the open list. While your account offers Vibe Pro, locked models are listed dimmed after the others under "Upgrade to use": Enter on one opens the plans page in the browser and `c` copies its link, without changing the model; when you have Vibe Pro on another API key, the line says to run `vibe --setup` instead. A locked model you pinned is listed there even without the offer. Models whose provider key is missing are listed last under "Add an API key to use"; picking one asks for the key in a masked field and stores it (system keyring, or `~/.vibe/.env` when there is none) before switching. The footer shows the active model and its thinking level (`Name[level]`) before the context gauge; clicking it opens `/model` and keeps the prompt being typed (also while a turn runs, like the typed command).
+- `/model` - Select active model. The picker's `/` focuses a fuzzy search that filters the list live; arrows move, Enter saves to config, `s` keeps the pick for this session only, Esc leaves search, clears the filter, then closes. When your plan locks a model, opening the picker checks for models a plan upgrade unlocked ("· Checking for new models…" next to the title) and adds them to the open list. While your account offers Vibe Pro, locked models are listed dimmed after the others under "Upgrade to use": Enter on one opens the plans page in the browser and `c` copies its link, without changing the model; when you have Vibe Pro on another API key, the line says to run `omv --setup` instead. A locked model you pinned is listed there even without the offer. Models whose provider key is missing are listed last under "Add an API key to use"; picking one asks for the key in a masked field and stores it (system keyring, or `~/.vibe/.env` when there is none) before switching. The footer shows the active model and its thinking level (`Name[level]`) before the context gauge; clicking it opens `/model` and keeps the prompt being typed (also while a turn runs, like the typed command).
 - `/thinking`, `/effort` - Select thinking level; `/thinking <level>` (e.g. `/thinking high`) saves a level the model offers without opening the picker. A custom agent that sets `thinking` in its file owns its model's level while it is active: a pick there is accepted and has no effect
-- `/theme` - Select UI theme; `auto` follows terminal/OS appearance, `mistral-dark` and `mistral-light` use the Mistral brand palette (persisted in config)
+- `/theme` - Select UI theme from 28 built-in light/dark palettes; `auto` follows terminal/OS appearance, `mistral-dark` and `mistral-light` use the Mistral brand palette (persisted in config)
 - `/reload` - Reload configuration, agent instructions, agent and subagent profiles, and skills from disk (skills added or edited on disk are also picked up on their own while `file_watcher_for_autocomplete` is on, except in sandboxed sessions)
 - `/clear`, `/new` - Start a new conversation. Optionally pass a prompt to seed it
 - `/cd [path]` - Move the current session to another folder, keeping the conversation. The path works like a shell `cd`: relative to the session folder, `~` for home, no path for home, `-` for the folder the last `/cd` left. Tab completes folder names. An untrusted folder asks for trust first (Esc cancels and saves nothing). Only while idle. Leaving a Vibe-managed worktree releases it; it is cleaned up if it has no changes.
@@ -596,9 +596,9 @@ A text run whose agent finishes without an answer says so on stderr.
   repeatable `--scope <scope>`, `--transport <http|streamable-http>`,
   `--no-login`, and `--allow-insecure-http` (permit a plaintext `http://` URL on
   a non-localhost host such as a LAN server). Starts OAuth login by default.
-  OAuth-only; use `vibe mcp add <name> --url <url> --api-key-env <var>` for
+  OAuth-only; use `omv mcp add <name> --url <url> --api-key-env <var>` for
   API-key/static auth.
-- `vibe mcp remove <name>` - Remove an MCP server from the user configuration
+- `omv mcp remove <name>` - Remove an MCP server from the user configuration
   and delete its stored OAuth credentials when available.
 - `/mcp status` - Display MCP auth state (`ok`, `needs_auth`, `static`, `stdio`)
 - `/mcp login <alias>` - Start OAuth login for an MCP server
@@ -667,7 +667,7 @@ A text run whose agent finishes without an answer says so on stderr.
   (keeping the typed context); `Esc` goes back to the previous choice.
 - `/branch` (alias `/fork`) - Fork the current conversation into a new resumable
   session, leaving this session unchanged. A panel in place of the input shows
-  the `vibe --resume <id>` command that resumes the copy; `Esc` or `Enter`
+  the `omv --resume <id>` command that resumes the copy; `Esc` or `Enter`
   closes it. While the agent is working, the copy stops before the running
   turn, so during the first turn it is empty. After an automatic compaction
   during the turn, `/branch` is refused until the turn ends.
@@ -724,7 +724,7 @@ A text run whose agent finishes without an answer says so on stderr.
 - `/goal [<objective>|edit|pause|resume|clear]` - Give the session a durable
   goal that Vibe keeps working on, turn after turn, until it is done, e.g.
   `/goal make every test in tests/api pass`. Unified Harness only; not
-  available in programmatic mode (`vibe -p`) or `vibe-acp`.
+  available in programmatic mode (`omv -p`) or `omv-acp`.
   - `/goal <objective>` sets the goal (4,000 characters at most; point to a
     file for a longer specification). Bare `/goal` opens a detail panel.
     `/goal edit` edits the objective, the token budget (e.g. `200k`) and the
@@ -787,7 +787,7 @@ A text run whose agent finishes without an answer says so on stderr.
     which the detail panel warns about. Models from the Mistral model catalog (Mistral
     Large 4, Mistral Medium 3.5, GLM 5.3...) come without prices: to see
     their cost, give them prices with a partial `[[models]]` entry naming
-    their alias in `config.toml` (see the `vibe` skill).
+    their alias in `config.toml` (see the `omv` skill).
   - While the goal is active and the session is idle, Vibe starts the next
     goal turn by itself, after any queued prompts and due `/loop` prompts.
     These turns show no user message.
@@ -813,6 +813,12 @@ A text run whose agent finishes without an answer says so on stderr.
     and a goal set without a budget gets that one.
 - `/proxy-setup` - Configure proxy and SSL certificate settings
 - `/agent` - List the agents; `/agent <name>` switches the session to one
+- `/advisor` - Toggle the advisor role for this session. When on, a second model reviews each turn and injects notes inline with severity `nit` / `concern` / `blocker`
+- `/hub` - Open the Agent Hub: a live roster of subagents with per-subagent activity and usage. Steer, revive, or kill workers without aborting the parent
+- `/marketplace` - Browse and install plugins from local or remote marketplaces
+- `/review` - Run parallel reviewer subagents sweeping branches, commits, or uncommitted work. Issues ranked P0-P3 with confidence scores and a ship/no-ship verdict
+- `/role <name> [model]` - Assign a model to a role (default, smol, slow, plan, commit, vision, task, advisor, tiny). `/role` alone lists current assignments
+- `/tree` - Show the session tree with rewind and branch points
 - `/plugins` - Display the plugins this session is running (Unified Harness only). Shows each plugin's name, scope, source format, content digest, and
   components (skills, MCP servers, agents, hooks, knowledge, connectors, tools).
   `Enter` opens a plugin's page: its description, then Author, Version, Scope,
@@ -883,7 +889,7 @@ A text run whose agent finishes without an answer says so on stderr.
   and `x` deletes its folder after a confirmation that names the folder, with
   Cancel focused first (a linked folder loses only its link); a sandboxed
   session offers neither `e` nor `x`. `n` closes the browser and puts the
-  `vibe:skill-creator` skill, with "Create a new skill: ", in the input; with a
+  `omv:skill-creator` skill, with "Create a new skill: ", in the input; with a
   draft already in the input it keeps the draft and asks you to send or clear it. `/skills` also opens while
   a turn runs: a change made then is saved at once and applies when the turn
   ends (`Saved; it applies when the current turn ends.`); the running turn keeps
@@ -953,7 +959,7 @@ as a chip when its prompt is rewound or edited in the queue, including a
 queued prompt restored after a resume, a reconnect or from another client. A prompt recalled
 from history (Up, Ctrl+R, also after a restart) or returned by the external
 editor comes back as plain text: pick the plugin from `@` again to mention it.
-`vibe -p` sends no plugin mention.
+`omv -p` sends no plugin mention.
 
 ## File Mentions (`@`)
 

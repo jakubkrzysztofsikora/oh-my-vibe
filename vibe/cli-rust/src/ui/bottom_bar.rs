@@ -47,7 +47,16 @@ pub fn draw(app: &mut App, f: &mut Frame, area: Rect) {
         .cwd
         .clone()
         .map(crate::replay::footer_cwd)
-        .map_or_else(|| "-".into(), |cwd| collapse_home(&cwd));
+        .map_or_else(
+            || "-".into(),
+            |cwd| {
+                let collapsed = collapse_home(&cwd);
+                match &app.session.git_segment {
+                    Some(git) => format!("{collapsed} · {git}"),
+                    None => collapsed,
+                }
+            },
+        );
     let muted = theme::muted_style();
     // While a quit is pending the left side is replaced by the confirm hint.
     let quit = app.quit.active().map(|pending| {

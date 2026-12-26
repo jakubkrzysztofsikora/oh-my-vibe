@@ -1,4 +1,4 @@
-//! `vibe run-server` (experimental): many headless runs in one process; protocol in the README.
+//! `omv run-server` (experimental): many headless runs in one process; protocol in the README.
 
 mod dispatch;
 mod pool;
@@ -49,7 +49,7 @@ pub async fn run(
     invocation_cwd: PathBuf,
 ) -> u8 {
     if cfg!(windows) {
-        eprintln!("Error: vibe run-server needs Unix domain sockets; not supported on Windows");
+        eprintln!("Error: omv run-server needs Unix domain sockets; not supported on Windows");
         return 1;
     }
     let mut shutdown = match signal::install() {
@@ -72,7 +72,7 @@ pub async fn run(
         out,
         ended,
     };
-    tracing::info!("vibe run-server started");
+    tracing::info!("omv run-server started");
     let mut lines = LineReader::new(tokio::io::stdin(), MAX_MESSAGE);
     let code = loop {
         tokio::select! {
@@ -90,7 +90,7 @@ pub async fn run(
             Some(ended) = ended_rx.recv() => server.announce(ended),
         }
     };
-    tracing::info!(runs = server.runs.len(), "vibe run-server ending its runs");
+    tracing::info!(runs = server.runs.len(), "omv run-server ending its runs");
     for live in server.runs.values() {
         live.stop();
     }
@@ -107,7 +107,7 @@ pub async fn run(
 }
 
 fn protocol_error(error: &str) -> u8 {
-    tracing::error!("vibe run-server protocol error, ending: {error}");
+    tracing::error!("omv run-server protocol error, ending: {error}");
     eprintln!("Error: {error}");
     1
 }

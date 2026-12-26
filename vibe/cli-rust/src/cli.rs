@@ -30,7 +30,7 @@ pub enum OutputFormat {
 /// Each option `overrides_with` itself, so a repeated flag keeps its last
 /// value instead of failing the parse; the `mcp` subcommands stay strict.
 #[derive(Parser, Debug)]
-#[command(name = "vibe", bin_name = "vibe", version = env!("CARGO_PKG_VERSION"), disable_version_flag = true, about = "Run the Mistral Vibe interactive CLI", after_help = "Commands:\n  update         Check for a Vibe update now (same as --check-upgrade).")]
+#[command(name = "omv", bin_name = "omv", version = env!("CARGO_PKG_VERSION"), disable_version_flag = true, about = "Run the Mistral Vibe interactive CLI", after_help = "Commands:\n  update         Check for a Vibe update now (same as --check-upgrade).")]
 pub struct Cli {
     #[command(subcommand)]
     pub command: Option<CliCommand>,
@@ -38,6 +38,10 @@ pub struct Cli {
     /// Show version and exit.
     #[arg(short = 'v', long = "version", action = ArgAction::Version)]
     _version: Option<bool>,
+
+    /// Print shell completions for bash, zsh, or fish and exit.
+    #[arg(long = "completions", value_name = "SHELL", value_parser = ["bash", "zsh", "fish"])]
+    pub completions: Option<String>,
 
     /// Change to this directory before running.
     #[arg(long = "workdir", env = "VIBE_CWD", overrides_with = "cwd")]

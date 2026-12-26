@@ -18,7 +18,7 @@ pub fn open(app: &mut App, session_id: &str) {
 }
 
 pub fn resume_command(session_id: &str) -> String {
-    format!("vibe --resume {session_id}")
+    format!("omv --resume {session_id}")
 }
 
 pub fn handle_key(app: &mut App, key: KeyEvent) {

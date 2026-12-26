@@ -363,7 +363,7 @@ fn a_piped_prompt_keeps_a_private_server() {
 
 #[test]
 fn stdin_from_dev_null_keeps_a_private_server() {
-    assert_private_with_stdin(Stdio::null(), "vibe </dev/null", None);
+    assert_private_with_stdin(Stdio::null(), "omv </dev/null", None);
 }
 
 #[test]
@@ -371,7 +371,7 @@ fn a_prompt_file_on_stdin_keeps_a_private_server() {
     let prompt = tempfile::NamedTempFile::new().unwrap();
     std::fs::write(prompt.path(), "hi\n").unwrap();
     let file = File::open(prompt.path()).unwrap();
-    assert_private_with_stdin(Stdio::from(file), "vibe <prompt.txt", None);
+    assert_private_with_stdin(Stdio::from(file), "omv <prompt.txt", None);
 }
 
 /// A refused shared start (exit 78) leaves this launch on a private server, with the reason.

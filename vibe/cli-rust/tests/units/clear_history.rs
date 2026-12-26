@@ -169,7 +169,7 @@ fn a_resumable_previous_session_is_named_with_its_resume_command() {
     assert_eq!(
         new_conversation_text(Some("0123456789abcdef")),
         "New conversation started.\n\nPrevious session: `0123456789abcdef`\n\
-         To resume it later, run: `vibe --resume 0123456789abcdef`"
+         To resume it later, run: `omv --resume 0123456789abcdef`"
     );
 }
 
@@ -177,8 +177,8 @@ fn a_resumable_previous_session_is_named_with_its_resume_command() {
 fn a_fork_and_its_parent_get_distinct_resume_ids() {
     let parent = new_conversation_text(Some("019a5f2e-8c41-7d3a-9b1e-4f6a2c8d0e17"));
     let fork = new_conversation_text(Some("019a6b10-0d22-7e45-9b1e-4f6a2c8d0e17"));
-    assert!(parent.ends_with("`vibe --resume 019a5f2e-8c41-7d3a-9b1e-4f6a2c8d0e17`"));
-    assert!(fork.ends_with("`vibe --resume 019a6b10-0d22-7e45-9b1e-4f6a2c8d0e17`"));
+    assert!(parent.ends_with("`omv --resume 019a5f2e-8c41-7d3a-9b1e-4f6a2c8d0e17`"));
+    assert!(fork.ends_with("`omv --resume 019a6b10-0d22-7e45-9b1e-4f6a2c8d0e17`"));
 }
 
 #[test]

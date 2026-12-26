@@ -4,7 +4,7 @@ use crate::server::{MCPSourceKind, MCPSourceStatus, MCPSourceSummary, MCPState};
 
 use super::rows::Row;
 
-pub const SHARED_ONLY_WARNING: &str = "Your API key only gives access to shared connectors: your private connectors are hidden, and connectors that need your login are blocked. To use them, run `vibe --setup` and create a new API key from the link it shows.";
+pub const SHARED_ONLY_WARNING: &str = "Your API key only gives access to shared connectors: your private connectors are hidden, and connectors that need your login are blocked. To use them, run `omv --setup` and create a new API key from the link it shows.";
 pub const BLOCKED_STATUS: &str = "needs a personal API key";
 
 /// Connecting would create a personal connection that a `shared_only` key can't use.
@@ -28,7 +28,7 @@ pub fn blocked_hint(source: &MCPSourceSummary) -> Row {
         before: format!(
             "This connector needs {need}, but your API key only gives access to shared connectors. Run "
         ),
-        key: "vibe --setup".to_owned(),
+        key: "omv --setup".to_owned(),
         after: " and create a new API key from the link it shows.".to_owned(),
     }
 }

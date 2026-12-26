@@ -214,6 +214,25 @@ fn apply_ready(
     app.user_hints
         .set_enabled(startup::read_enable_user_hints(&runtime));
     app.view.collapse_turn_details = startup::read_collapse_turn_details(&runtime);
+    crate::ui::theme::set_colorblind_mode(startup::read_colorblind_mode(&runtime));
+    crate::ui::symbols::set_preset(&startup::read_symbol_preset(&runtime));
+    app.session.model_roles = startup::read_model_roles(&runtime);
+    // S24: spawn the reasoning-core sidecar when enabled; drop the old one on reconfigure.
+    if startup::read_reasoning_core_enabled(&runtime) {
+        let port = startup::read_reasoning_core_sidecar_port(&runtime);
+        let size = startup::read_reasoning_core_mamba_size(&runtime);
+        let copilot = startup::read_reasoning_core_copilot_mode(&runtime);
+        if app
+            .reasoning_core_sidecar
+            .as_mut()
+            .is_none_or(|s| !s.is_running() || s.port != port)
+        {
+            app.reasoning_core_sidecar =
+                crate::reasoning_core::Sidecar::spawn(port, &size, copilot);
+        }
+    } else {
+        app.reasoning_core_sidecar = None;
+    }
     app.quit.ask_confirmation_on_exit = startup::read_ask_confirmation_on_exit(&runtime);
     // Later picker resumes resend this config, so it must keep naming the
     // settled worktree, not the checkout the run started in. Parking must land
@@ -393,6 +412,24 @@ pub fn apply_runtime_value(app: &mut App, runtime: &Value) {
         app.view.expanded.extend(app.view.transcript.details_keys());
     }
     app.view.collapse_turn_details = collapse;
+    crate::ui::theme::set_colorblind_mode(startup::read_colorblind_mode(runtime));
+    crate::ui::symbols::set_preset(&startup::read_symbol_preset(runtime));
+    app.session.model_roles = startup::read_model_roles(runtime);
+    if startup::read_reasoning_core_enabled(runtime) {
+        let port = startup::read_reasoning_core_sidecar_port(runtime);
+        let size = startup::read_reasoning_core_mamba_size(runtime);
+        let copilot = startup::read_reasoning_core_copilot_mode(runtime);
+        if app
+            .reasoning_core_sidecar
+            .as_mut()
+            .is_none_or(|s| !s.is_running() || s.port != port)
+        {
+            app.reasoning_core_sidecar =
+                crate::reasoning_core::Sidecar::spawn(port, &size, copilot);
+        }
+    } else {
+        app.reasoning_core_sidecar = None;
+    }
     app.quit.ask_confirmation_on_exit = startup::read_ask_confirmation_on_exit(runtime);
     crate::vim::apply_runtime(app, runtime);
     let show_thinking = startup::read_show_thinking_nodes(runtime);

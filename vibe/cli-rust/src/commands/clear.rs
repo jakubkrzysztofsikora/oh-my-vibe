@@ -250,7 +250,7 @@ pub fn new_conversation_text(previous_session_id: Option<&str>) -> String {
     };
     format!(
         "New conversation started.\n\nPrevious session: `{previous}`\n\
-         To resume it later, run: `vibe --resume {previous}`"
+         To resume it later, run: `omv --resume {previous}`"
     )
 }
 

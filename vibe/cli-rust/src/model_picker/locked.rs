@@ -12,7 +12,7 @@ use crate::telemetry::{self, bmap, event};
 pub const UPGRADE_TO_USE_LABEL: &str = "Upgrade to use";
 /// The line under the list when the user has the plan, but not on this API key.
 pub const SWITCH_KEY_NOTE: &str =
-    "You have Vibe Pro, but this API key does not use it. Run `vibe --setup` to use it.";
+    "You have Vibe Pro, but this API key does not use it. Run `omv --setup` to use it.";
 /// The line under the list once Enter opened the upgrade link.
 pub const OPENING_NOTE: &str =
     "Opening the Vibe Pro plans in your browser. If your browser did not open, press c to copy the link.";

@@ -21,7 +21,7 @@ pub async fn run(command: &ConfigCommand, launch: Launch) -> ExitCode {
     match run_command(command, launch).await {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("vibe config: {error:#}");
+            eprintln!("omv config: {error:#}");
             ExitCode::from(1)
         }
     }
