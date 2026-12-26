@@ -8,7 +8,7 @@ AUTO_THEME = "auto"
 DEFAULT_THEME = AUTO_THEME
 DEFAULT_LOG_LEVEL = "WARNING"
 
-type AudioClient = Literal["mistral"]
+type AudioClient = Literal["mistral", "moshi"]
 THINKING_LEVELS: tuple[str, ...] = ("off", "low", "medium", "high", "xhigh", "max")
 # Off, a standard level, or a level of a model's own that its `thinking_levels`
 # lists: sent to the provider as written. The schema lists the standard ones.

@@ -25,7 +25,9 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import AsyncIterator, Protocol
+from typing import Any, AsyncIterator, Protocol
+
+from vibe.cli.tts.tts_client_port import TTSResult
 
 
 class MoshiState(Enum):
@@ -171,11 +173,17 @@ class MoshiVoiceBackend:
         return True
 
     def create_session(self, connection: MoshiConnection | None = None) -> MoshiSession:
-        """Create a new conversation session."""
+        """Create a new conversation session.
+
+        When no connection is provided, a WebSocket connection to the
+        configured server URL is created automatically.
+        """
+        if connection is None:
+            connection = WebSocketMoshiConnection(self.config)
         self._session = MoshiSession(config=self.config, connection=connection)
         return self._session
 
-    async def speak(self, text: str) -> bytes:
+    async def speak(self, text: str) -> TTSResult:
         """Speak text via moshi (text is sent as a control message).
 
         Note: Moshi is speech-to-speech, not text-to-speech. This method
@@ -184,10 +192,74 @@ class MoshiVoiceBackend:
         """
         # Moshi doesn't accept text input directly. This is a no-op stub.
         # A full integration would use moshi's text-conditioning API.
-        return b""
+        return TTSResult(audio_data=b"")
 
     async def close(self) -> None:
         """Close the backend and any active session."""
         if self._session is not None:
             await self._session.disconnect()
             self._session = None
+
+
+class WebSocketMoshiConnection:
+    """WebSocket connection to a moshi server.
+
+    Uses the ``websockets`` library (already a project dependency).
+    The moshi server speaks a binary protocol: audio frames are sent
+    as binary WebSocket messages, and audio is received the same way.
+    """
+
+    def __init__(self, config: MoshiConfig) -> None:
+        self.config = config
+        self._ws: Any = None
+        self._state: MoshiState = MoshiState.DISCONNECTED
+
+    async def connect(self) -> None:
+        """Open the WebSocket connection."""
+        try:
+            import websockets
+        except ImportError:
+            raise RuntimeError(
+                "websockets package required for moshi. Install with: pip install websockets"
+            )
+        self._state = MoshiState.CONNECTING
+        self._ws = await websockets.connect(
+            self.config.server_url,
+            max_size=16 * 1024 * 1024,  # 16 MB max frame
+            ping_interval=10,
+        )
+        self._state = MoshiState.LISTENING
+
+    async def disconnect(self) -> None:
+        """Close the WebSocket connection."""
+        if self._ws is not None:
+            await self._ws.close()
+            self._ws = None
+        self._state = MoshiState.DISCONNECTED
+
+    async def send_audio(self, frame: MoshiAudioFrame) -> None:
+        """Send an audio frame as a binary WebSocket message."""
+        if self._ws is None:
+            raise RuntimeError("Not connected")
+        await self._ws.send(frame.data)
+
+    async def receive_audio(self) -> AsyncIterator[MoshiAudioFrame]:
+        """Receive audio frames from the WebSocket."""
+        if self._ws is None:
+            raise RuntimeError("Not connected")
+        self._state = MoshiState.SPEAKING
+        try:
+            async for message in self._ws:
+                if isinstance(message, bytes):
+                    yield MoshiAudioFrame(
+                        data=message,
+                        sample_rate=self.config.sample_rate,
+                        channels=self.config.channels,
+                    )
+                # Text messages are control/status — skip for now.
+        finally:
+            self._state = MoshiState.LISTENING
+
+    @property
+    def state(self) -> MoshiState:
+        return self._state

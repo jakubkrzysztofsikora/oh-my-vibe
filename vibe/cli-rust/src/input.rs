@@ -246,6 +246,11 @@ fn handle_key_inner(
     config_tx: &mpsc::Sender<config::Loaded>,
     key: KeyEvent,
 ) -> bool {
+    // S27: clear ghost text on any key that isn't the Alt+/ accept binding.
+    // The accept binding is handled in handle_priority_key and takes the ghost.
+    if !(key.modifiers.contains(KeyModifiers::ALT) && key.code == KeyCode::Char('/')) {
+        app.ghost_text = None;
+    }
     if let Some(exit) = handle_priority_key(app, client, key) {
         return exit;
     }
