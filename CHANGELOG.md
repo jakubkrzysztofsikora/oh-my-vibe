@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Provider registry (`vibe/core/providers.py`): 42 known providers in 3 classes (28 frontier API, 3 subscription OAuth, 11 local OpenAI-compatible), 9 model roles (default/smol/slow/plan/commit/vision/task/advisor/tiny), default role→model mapping, and the `enabled_providers` config setting
 - Moshi voice backend (`vibe/cli/tts/moshi_backend.py`): full-duplex speech-to-speech integration with `WebSocketMoshiConnection`; select it with `client = "moshi"` on an audio provider
 - Memory tool (`vibe/core/tools/builtins/memory.py`) registered as `vibe.memory`: retain/recall/list/delete over `.vibe/memory.jsonl`, auto-allowed
+- Venice AI provider (`venice`, `https://api.venice.ai/api/v1`, OpenAI-compatible, key from `VENICE_API_KEY`) with seven models: `venice-claude-sonnet-5-6`, `venice-glm-5-3-flash`, `venice-deepseek-v4-1-flash`, `venice-qwen3-coder-480b`, `venice-gpt-oss-120b`, `venice-qwen-3-8-max` and `venice-uncensored`
 - Herdr plugin updated for omv rename (AGENT=omv, resume commands use omv)
 
 ### Changed
