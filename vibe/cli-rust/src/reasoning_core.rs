@@ -15,6 +15,14 @@ pub enum MambaSize {
 }
 
 impl MambaSize {
+    /// The `RC_EMBEDDER` backend name for this size.
+    pub fn backend(self) -> &'static str {
+        match self {
+            Self::Siso893m => "mamba3-siso-893m",
+            Self::Siso1_5b => "mamba3-siso-1.5b",
+        }
+    }
+
     pub fn checkpoint(self) -> &'static str {
         match self {
             Self::Siso893m => "state-spaces/mamba3-siso-893m",
@@ -37,7 +45,7 @@ fn available_ram_gb() -> Option<f64> {
                     let count: u64 = rest
                         .trim()
                         .trim_end_matches('.')
-                        .replace('.', "")
+                        .replace(['.', ','], "")
                         .parse()
                         .ok()?;
                     pages += count;
@@ -115,7 +123,8 @@ impl Sidecar {
         }
         let mut cmd = Command::new("rc");
         cmd.args(["sidecar", "--port", &port.to_string()])
-            .env("RC_MAMBA_CHECKPOINT", size.checkpoint())
+            .env("S2_PORT", port.to_string())
+            .env("RC_EMBEDDER", size.backend())
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null());

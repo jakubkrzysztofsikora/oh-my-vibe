@@ -291,12 +291,14 @@ pub fn set_colorblind_mode(on: bool) {
 }
 
 /// `$text-success` for diff additions: blue in colorblind mode, green otherwise.
+/// Colorblind blue is a fixed accessible blue (#58A6FF, GitHub dark blue),
+/// not the theme's primary which varies per theme.
 pub fn diff_addition() -> Color {
     if COLORBLIND_MODE.load(Ordering::Relaxed) {
         if is_ansi() {
             Color::Blue
         } else {
-            primary()
+            Color::Rgb(0x58, 0xA6, 0xFF)
         }
     } else if is_ansi() {
         status_ready()

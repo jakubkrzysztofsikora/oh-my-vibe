@@ -404,7 +404,18 @@ class HarnessFilesManager:
             for filename in (AGENTS_MD_FILENAME, *IMPORTED_INSTRUCTION_FILENAMES):
                 path = current / filename
                 try:
-                    stripped = read_safe(path).text.strip()
+                    if path.is_dir():
+                        # Directory-based rules (e.g. .cursor/rules/): read all
+                        # regular files inside, sorted by name, concatenated.
+                        parts: list[str] = []
+                        for child in sorted(path.iterdir()):
+                            if child.is_file():
+                                text = read_safe(child).text.strip()
+                                if text:
+                                    parts.append(text)
+                        stripped = "\n\n".join(parts)
+                    else:
+                        stripped = read_safe(path).text.strip()
                     if stripped:
                         docs.append((current, stripped))
                 except (FileNotFoundError, OSError):

@@ -112,7 +112,14 @@ pub fn apply(app: &mut App, client: &Arc<Client>, text: &str) {
     let keyword = kw.keyword;
     let level = kw.level;
     crate::work::spawn(async move {
-        let _ = config_write::write(&client, &session_id, ops, "magic keyword").await;
+        if let Err(error) = config_write::write(&client, &session_id, ops, "magic keyword").await {
+            tracing::warn!(
+                keyword,
+                level,
+                %error,
+                "magic keyword thinking write failed"
+            );
+        }
     });
     let notice = format!("{keyword} — thinking set to {level} for this session.");
     crate::ui::notice::show(app, Severity::Information, &notice, 4);
