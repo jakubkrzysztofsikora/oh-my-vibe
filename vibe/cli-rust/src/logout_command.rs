@@ -31,7 +31,7 @@ pub struct LogoutResponse {
 pub fn cli_message(response: &LogoutResponse) -> String {
     match (response.signed_out, response.env_var_still_set.as_deref()) {
         (true, None) => {
-            "Signed out of Mistral Vibe. Run \"vibe\" or \"vibe --setup\" to sign in again."
+            "Signed out of Mistral Vibe. Run \"omv\" or \"omv --setup\" to sign in again."
                 .to_owned()
         }
         (true, Some(env_var)) => format!(
