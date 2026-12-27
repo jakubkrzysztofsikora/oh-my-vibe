@@ -329,6 +329,28 @@ def _command_tool_name(mode: _CommandEnvironmentMode) -> str:
     return "bash" if mode == "unix" else mode
 
 
+_CORE_FILE_SYSTEM_TOOL_SOURCES = frozenset({"read_file", "write_file", "edit"})
+_CORE_SHELL_TOOL_SOURCES = frozenset({"bash", "powershell", "git_bash"})
+_CORE_SKILL_TOOL_SOURCES = frozenset({"skill"})
+_CORE_SUBAGENT_TOOL_SOURCES = frozenset({"task"})
+
+
+def _core_tool_family_enabled(
+    config: VibeConfigSchema,
+    available_tools: AbstractSet[str],
+    sources: Collection[str],
+) -> bool:
+    """Whether an explicit session allowlist leaves a Core family available.
+
+    Core builds some builtin catalogs independently of Vibe's legacy
+    ``ToolManager``.  An omitted allowlist preserves the existing behavior;
+    a non-empty allowlist must also remove Core families whose legacy sources
+    were all filtered out.  Programmatic MCP calling is deliberately not part
+    of this check and remains available for curated remote tools.
+    """
+    return not config.enabled_tools or not available_tools.isdisjoint(sources)
+
+
 def _bash_timeout(
     tool_name: str, overrides: Mapping[str, object] | None
 ) -> RustBashTimeoutSettings:
@@ -2427,6 +2449,8 @@ class HarnessProcess:
             RustAutomaticCompactionPolicy,
             RustBashSettings,
             RustContextSettings,
+            RustDisabledCommandEnvironment,
+            RustDisabledLargeOutputPolicy,
             RustDisabledOutputLimitRecovery,
             RustDisabledRuntimeToolFeature,
             RustEnabledAgentTools,
@@ -2446,6 +2470,7 @@ class HarnessProcess:
             RustToolSettings,
             RustTurnSettings,
             RustUnixCommandEnvironment,
+            RustWhenConfiguredSkills,
         )
         from mistralai_vibe_local_harness.vibe import (
             FILE_SYSTEM,
@@ -3237,6 +3262,27 @@ class HarnessProcess:
                 harness_files=harness_files,
             )
             available_tools = set(derived_tools.available_tools)
+            core_file_system_enabled = _core_tool_family_enabled(
+                config, available_tools, _CORE_FILE_SYSTEM_TOOL_SOURCES
+            )
+            core_command_environment_enabled = (
+                core_file_system_enabled
+                and _core_tool_family_enabled(
+                    config, available_tools, _CORE_SHELL_TOOL_SOURCES
+                )
+            )
+            core_skills_enabled = _core_tool_family_enabled(
+                config, available_tools, _CORE_SKILL_TOOL_SOURCES
+            )
+            core_subagents_enabled = (
+                config.enable_subagents
+                and _core_tool_family_enabled(
+                    config, available_tools, _CORE_SUBAGENT_TOOL_SOURCES
+                )
+            )
+            core_background_processes_enabled = (
+                config.enable_background_processes and core_command_environment_enabled
+            )
             command_tool_name = _command_tool_name(command_environment_mode)
             bash_timeout = _bash_timeout(
                 command_tool_name, config.tools.get(command_tool_name)
@@ -3574,7 +3620,13 @@ class HarnessProcess:
                             # process or attached session could end. Core offers
                             # the direct `wait` tool only when subagents or
                             # background processes are enabled.
-                            model_wait=RustEnabledModelWait(),
+                            model_wait=(
+                                RustEnabledModelWait()
+                                if not config.enabled_tools
+                                or core_subagents_enabled
+                                or core_background_processes_enabled
+                                else RustDisabledRuntimeToolFeature()
+                            ),
                             programmatic=RustProgrammaticToolSettings(
                                 max_effects=128,
                                 max_operations=1024,
@@ -3595,19 +3647,36 @@ class HarnessProcess:
                                         ).definitions
                                     ],
                                 )
-                                if config.enable_subagents
+                                if core_subagents_enabled
                                 else RustDisabledRuntimeToolFeature()
                             ),
                             background_processes=(
                                 RustEnabledRuntimeToolFeature()
-                                if config.enable_background_processes
+                                if core_background_processes_enabled
                                 else RustDisabledRuntimeToolFeature()
                             ),
-                            file_system=FILE_SYSTEM,
-                            command_environment=command_environment,
-                            large_output=RustFilesystemLargeOutputPolicy(
-                                max_output_tokens=LARGE_OUTPUT_MAX_TOKENS,
-                                model_visible_output_tokens=LARGE_OUTPUT_VISIBLE_TOKENS,
+                            file_system=(
+                                FILE_SYSTEM
+                                if core_file_system_enabled
+                                else RustDisabledRuntimeToolFeature()
+                            ),
+                            command_environment=(
+                                command_environment
+                                if core_command_environment_enabled
+                                else RustDisabledCommandEnvironment()
+                            ),
+                            skills=(
+                                RustWhenConfiguredSkills()
+                                if core_skills_enabled
+                                else RustDisabledRuntimeToolFeature()
+                            ),
+                            large_output=(
+                                RustFilesystemLargeOutputPolicy(
+                                    max_output_tokens=LARGE_OUTPUT_MAX_TOKENS,
+                                    model_visible_output_tokens=LARGE_OUTPUT_VISIBLE_TOKENS,
+                                )
+                                if core_file_system_enabled
+                                else RustDisabledLargeOutputPolicy()
                             ),
                             bash_timeout=bash_timeout,
                             bash=RustBashSettings(

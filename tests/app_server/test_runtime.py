@@ -763,3 +763,82 @@ async def test_opening_a_session_reads_git_and_skills_off_the_event_loop(
         call for call, threads in ran_on.items() if threading.get_ident() in threads
     ]
     assert on_loop == []
+
+
+@pytest.mark.asyncio
+async def test_curated_allowlist_disables_core_builtin_families(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, process_services: ProcessServices
+) -> None:
+    from vibe.app_server._unified_harness_backend_adapter import UnifiedSessionSettings
+
+    monkeypatch.setenv("MISTRAL_API_KEY", "test-key")
+    process = HarnessProcess(services=process_services)
+    try:
+        context = await process.build_unified_session_context(
+            SessionOptions(
+                cwd=str(tmp_path), enabled_tools=["skuba_factcheck_skuba_claim_lookup"]
+            )
+        )
+        derivation = context.derive(UnifiedSessionSettings())
+        runtime_module.check_core_config(derivation)
+        tools = derivation.core_config.settings.tools
+    finally:
+        await process.close()
+
+    assert tools.file_system.mode == "disabled"
+    assert tools.command_environment.mode == "disabled"
+    assert tools.skills.mode == "disabled"
+    assert tools.subagents.mode == "disabled"
+    assert tools.background_processes.mode == "disabled"
+    assert tools.programmatic.mode == "enabled"
+    assert not derivation.runtime.tools
+
+
+@pytest.mark.asyncio
+async def test_no_allowlist_keeps_existing_core_builtin_families(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, process_services: ProcessServices
+) -> None:
+    from vibe.app_server._unified_harness_backend_adapter import UnifiedSessionSettings
+
+    monkeypatch.setenv("MISTRAL_API_KEY", "test-key")
+    process = HarnessProcess(services=process_services)
+    try:
+        context = await process.build_unified_session_context(
+            SessionOptions(cwd=str(tmp_path))
+        )
+        derivation = context.derive(UnifiedSessionSettings())
+        runtime_module.check_core_config(derivation)
+        tools = derivation.core_config.settings.tools
+    finally:
+        await process.close()
+
+    assert tools.file_system.mode != "disabled"
+    assert tools.command_environment.mode != "disabled"
+    assert tools.skills.mode != "disabled"
+    assert tools.subagents.mode != "disabled"
+    assert tools.background_processes.mode != "disabled"
+    assert tools.programmatic.mode == "enabled"
+    assert derivation.runtime.tools
+
+
+@pytest.mark.asyncio
+async def test_shell_only_allowlist_fails_closed_without_file_tools(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, process_services: ProcessServices
+) -> None:
+    from vibe.app_server._unified_harness_backend_adapter import UnifiedSessionSettings
+
+    monkeypatch.setenv("MISTRAL_API_KEY", "test-key")
+    process = HarnessProcess(services=process_services)
+    try:
+        context = await process.build_unified_session_context(
+            SessionOptions(cwd=str(tmp_path), enabled_tools=["bash"])
+        )
+        derivation = context.derive(UnifiedSessionSettings())
+        runtime_module.check_core_config(derivation)
+        tools = derivation.core_config.settings.tools
+    finally:
+        await process.close()
+
+    assert tools.file_system.mode == "disabled"
+    assert tools.command_environment.mode == "disabled"
+    assert tools.background_processes.mode == "disabled"

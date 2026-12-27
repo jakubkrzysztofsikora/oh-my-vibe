@@ -88,4 +88,5 @@ transport = "stdio"
 command = "{{SKUBA_VIBE_ROOT}}/.venv/bin/python"
 args = ["-m", "vibe.app_server.skuba_factcheck"]
 cwd = "{{SKUBA_VIBE_ROOT}}"
-env = { SKUBA_FACTCHECK_MCP = "1" }
+startup_timeout_sec = 60
+env = {{SKUBA_FACTCHECK_MCP_ENV}}
