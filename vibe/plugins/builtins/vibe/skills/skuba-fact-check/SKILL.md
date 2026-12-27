@@ -155,11 +155,11 @@ contract, not permission for a model to invent a registry:
    `state.output.structured_content` inside the observed `type="success"`
    envelope, not the model-visible content copy, a direct result object, or
    camelCase `structuredContent`.
-3. Code strictly validates the `FetchResult` fields, HTTPS/port-443 URLs,
-   current allowlist membership on every requested/final host, untruncated text,
-   and bounded content. Failed fetches register nothing. Malformed, truncated,
-   oversized, or disallowed candidates receive stable rejection codes; an empty
-   registry abstains to human review.
+3. Code strictly validates the `FetchResult` fields, HTTPS/port-443 URLs without
+   query delimiters, current allowlist membership on every requested/final host,
+   untruncated text, and bounded content. Failed fetches register nothing.
+   Malformed, truncated, oversized, query-bearing, or disallowed candidates
+   receive stable rejection codes; an empty registry abstains to human review.
 4. Candidates are sorted by canonical final URL, passage SHA-256, then requested
    URL. Exact final-URL-plus-passage duplicates collapse before `[S#]` IDs are
    assigned, so history order does not change IDs. Limits are 64 fetch effects,
@@ -170,9 +170,10 @@ contract, not permission for a model to invent a registry:
    `primary=true`; `uniquelyAdequate` is always false for fetched pages.
 6. Only the resulting registry reaches drafting prompts, without URLs. Observed
    drafting effects are checked against the drafting allowlist, and release
-   readback repeats that check. Unknown IDs, unregistered passages, and
-   drafting-time retrieval fail closed. The old static registry-file path is
-   not a production alternative.
+   readback repeats that check and rejects stored evidence URLs containing query
+   or fragment delimiters. Unknown IDs, unregistered passages, and drafting-time
+   retrieval fail closed. The old static registry-file path is not a production
+   alternative.
 
 ## Research workflow
 
