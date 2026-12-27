@@ -5,7 +5,7 @@ enable_model_catalog = false
 enable_builtin_models = false
 voice_mode_enabled = false
 narrator_enabled = false
-disabled_tools = ["web_search", "web_fetch"]
+disabled_tools = ["web_search", "web_fetch", "bash", "experimental_bash", "git_bash", "windows_shell", "edit", "write_file", "read_file", "grep", "task", "todo", "skill", "ask_user_question"]
 disabled_skills = ["*"]
 
 [[providers]]
