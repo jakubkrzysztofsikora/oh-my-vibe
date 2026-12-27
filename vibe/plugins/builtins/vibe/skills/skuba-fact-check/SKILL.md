@@ -67,7 +67,7 @@ matches nothing fails closed instead of re-enabling every model, and explicit
 | `SKUBA_CLAIM_LOOKUP_INTERNAL_SECRET` | Internal-admin secret for `/internal/match`; falls back to `SKUBA_LUSTRO_INTERNAL_SECRET`. |
 | `SKUBA_LUSTRO_INTERNAL_SECRET` | Single shared secret used only when the operator runs both internal services with the same value. |
 | `SKUBA_MODEL_ALLOW_LOOPBACK` | `1` permits loopback Disinfo/Laya endpoints for local fixtures. Off by default; the public routes must stay public HTTPS. |
-| `SKUBA_SEARCH_ENDPOINT` | HTTPS search endpoint; defaults to DuckDuckGo HTML. A 2026-12-26 live probe failed with `upstream_error`; no default provider is production-approved. |
+| `SKUBA_SEARCH_ENDPOINT` | HTTPS search endpoint. Configured query parameters are preserved; request `q`/`kl` override them. DuckDuckGo direct-link mode is `https://html.duckduckgo.com/html/?kd=-1`. A real client probe on 2026-12-27 received HTTP 202, so no provider is production-approved until the deployed-client probe passes. |
 | `SKUBA_HTTP_ALLOWED_HOSTS` | Comma-separated fetch allowlist. The MCP has built-in defaults, but backend acquisition requires the same explicit list; missing or drifting configuration fails closed. Matching entries also determine code-owned origins. |
 | `SKUBA_MEDIA_ALLOWED_HOSTS` | Separate comma-separated media-fetch allowlist; defaults to Meta Facebook/FBCDN hosts. |
 | `SKUBA_MEDIA_MANIFEST_JSON` | Per-mention, code-generated opaque-ID → sanitized-URL manifest, injected only into the isolated session and hidden from config repr. Never set a static manifest or put media URLs in prompts. |
@@ -82,8 +82,10 @@ addresses, and loopback traffic bypasses proxies. Each internal endpoint
 requires its secret before any socket is opened. Model calls never present Vibe's mTLS client
 certificate. Remote calls may inherit proxy-side DNS trust in split-horizon
 setups; use approved direct egress when client-side public-IP validation is
-required. Redirects, private/metadata targets, query strings, oversized
-responses, malformed contracts, hash mismatches, and truncated inputs fail closed.
+required. Redirects, private/metadata targets, oversized responses, malformed
+contracts, hash mismatches, and truncated inputs fail closed. Model and
+evidence-fetch URLs reject query strings; search endpoint query parameters are
+preserved, except `q` and `kl` are always replaced by the actual request.
 
 Each tool takes one argument:
 
@@ -114,8 +116,9 @@ Each tool takes one argument:
   a real SHA-256; anything else fails closed. These are claim-relative model
   estimates, never truth, falsity, or release authorization.
 - `skuba_web_search` is `snippet_only_discovery`: use it only to discover
-  candidates, never as evidence. Unrecognized markup and provider errors fail
-  closed; the default DuckDuckGo probe currently returns `upstream_error`.
+  candidates, never as evidence. DuckDuckGo direct-link mode requires `kd=-1`;
+  redirect hrefs, unrecognized markup, and provider errors (including HTTP 202)
+  fail closed. Deployed-client approval remains pending.
 - `skuba_http_fetch` returns bounded `evidence_passage` text from the HTTPS
   allowlist with DNS/private-address/redirect checks. Only these full passages
   can enter the evidence registry.

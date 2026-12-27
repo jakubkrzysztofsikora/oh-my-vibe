@@ -4,10 +4,10 @@ Search returns snippet-only discovery hits, never evidence. Fetch returns bounde
 readable text from allowlisted primary sources. Both fail closed with safe error
 codes and never echo query text, claim text, or credentials in errors or logs.
 
-The DuckDuckGo HTML endpoint is not production-approved: a live probe on
-2026-12-26 failed closed with `upstream_error` (non-200 response). The HTML
-parser also fails closed on unexpected markup. Validate an approved provider
-contract before production use.
+Search endpoint query parameters are preserved, while `q` and `kl` always come
+from the request. DuckDuckGo direct-link mode requires `kd=-1`. Provider errors
+and unexpected markup fail closed; production approval requires a successful
+probe from the deployed client.
 """
 
 from __future__ import annotations
@@ -78,8 +78,8 @@ _FETCH_TEXT_MEDIA_TYPES = frozenset({
     "text/json",
 })
 
-# DuckDuckGo HTML result markup selectors. UNVERIFIED against live responses;
-# the parser fails closed when the expected structure is absent.
+# DuckDuckGo HTML result markup selectors for direct-link mode (`kd=-1`).
+# The parser fails closed when the expected structure is absent.
 _DDG_RESULT_SELECTOR = "div.result"
 _DDG_TITLE_SELECTOR = "a.result__a"
 _DDG_SNIPPET_SELECTOR = "a.result__snippet, div.result__snippet"
@@ -128,9 +128,9 @@ def _web_fetch_config(
 def _parse_search_html(html: str) -> list[SearchHit]:
     """Parse search-result HTML defensively; fail closed on unexpected markup.
 
-    The expected provider contract (DuckDuckGo HTML) is UNVERIFIED against live
-    responses. When the expected selectors are absent, this raises rather than
-    inventing a result schema.
+    The expected provider contract is DuckDuckGo HTML with direct HTTP(S)
+    result hrefs (`kd=-1`). Redirect or protocol-relative hrefs and missing
+    selectors are rejected rather than resolved into a different result schema.
     """
     soup = BeautifulSoup(html, "html.parser")
     containers = soup.select(_DDG_RESULT_SELECTOR)
@@ -328,7 +328,14 @@ class WebSearchClient:
     async def _execute_search(
         self, request: SearchRequest, *, transport: httpx2.AsyncBaseTransport
     ) -> tuple[bytes, str | None, str]:
-        url = httpx2.URL(self._endpoint, params={"q": request.query, "kl": "pl-pl"})
+        endpoint = httpx2.URL(self._endpoint)
+        params = [
+            (key, value)
+            for key, value in endpoint.params.multi_items()
+            if key not in {"q", "kl"}
+        ]
+        params.extend([("q", request.query), ("kl", "pl-pl")])
+        url = endpoint.copy_with(params=params)
         headers = {
             "User-Agent": _USER_AGENT,
             "Accept": "text/html,application/xhtml+xml",

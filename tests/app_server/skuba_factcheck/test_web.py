@@ -249,6 +249,31 @@ async def test_search_returns_snippet_only_results() -> None:
 
 
 @pytest.mark.asyncio
+async def test_search_merges_endpoint_and_request_query_parameters() -> None:
+    endpoint = (
+        "https://html.duckduckgo.com/html/?kd=-1&tag=one&tag=two&q=endpoint&kl=endpoint"
+    )
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        params = request.url.params
+        assert params.get("kd") == "-1"
+        assert params.get_list("tag") == ["one", "two"]
+        assert params.get("q") == "Sejm RP"
+        assert params.get("kl") == "pl-pl"
+        assert len(params.multi_items()) == 5
+        return html_response(
+            ddg_html(("Sejm RP", "https://sejm.gov.pl/page", "Oficjalna."))
+        )
+
+    client = make_search_client(handler, endpoint=endpoint)
+    result = await client.search(
+        parse_search_request({"query": "Sejm RP", "lang": "pl"})
+    )
+
+    assert len(result.results) == 1
+
+
+@pytest.mark.asyncio
 async def test_search_result_count_is_bounded() -> None:
     many = [(f"T{i}", f"https://example.com/{i}", f"S{i}") for i in range(20)]
 
