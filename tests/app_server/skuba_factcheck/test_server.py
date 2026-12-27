@@ -219,12 +219,12 @@ async def test_mcp_initialize_list_and_call_all_tools_with_fixtures() -> None:
                     "skuba_debunker_draft",
                     "skuba_claim_lookup",
                 }:
-                    assert request_schema["properties"]["text"]["maxLength"] == 4096
+                    assert request_schema["properties"]["text"]["maxLength"] == 1200
                     assert request_schema["properties"]["lang"]["const"] == "pl"
                 if tool.name == "skuba_nli_entailment":
                     assert set(request_schema["properties"]) == {"text", "claim"}
                     assert request_schema["required"] == ["text", "claim"]
-                    assert request_schema["properties"]["claim"]["maxLength"] == 4096
+                    assert request_schema["properties"]["claim"]["maxLength"] == 1200
 
             disinfo = await session.call_tool(
                 "skuba_disinfo_triage", {"request": {"text": TEXT, "lang": "pl"}}
