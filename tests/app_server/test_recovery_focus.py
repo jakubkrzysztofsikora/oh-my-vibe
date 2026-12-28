@@ -7,7 +7,12 @@ from typing import cast
 
 import pytest
 
-from mistralai_vibe_local_harness.protocol import JsonObject, RustTextContentBlock
+from mistralai_vibe_local_harness.protocol import (
+    JsonObject,
+    RustSystemMessage,
+    RustTextContentBlock,
+    RustUserMessage,
+)
 from mistralai_vibe_local_harness.vibe._focus import (
     FOCUS_META_KEY,
     direct_text,
@@ -15,6 +20,7 @@ from mistralai_vibe_local_harness.vibe._focus import (
     is_continuation,
     paused,
 )
+from mistralai_vibe_local_harness.vibe._local_actions import _LocalActionState
 from mistralai_vibe_local_harness.vibe._projection import public_message_entry
 from mistralai_vibe_local_harness.vibe._subagents._controller import SubagentController
 from mistralai_vibe_local_harness.vibe._subagents._host import (
@@ -220,6 +226,81 @@ def test_focus_note_ignores_quotes_code_fences_and_filler() -> None:
     ]
 
     assert focus_note(entries) == ""
+
+
+def test_denied_read_only_constraint_does_not_become_a_scope() -> None:
+    denial = "who told you you are allowed read only i havent told you that"
+    assert focus_note([_entry(denial)]) == ""
+    entries = [_entry("Only read the config; do not edit files."), _entry(denial)]
+    assert focus_note(entries) == ""
+
+
+@pytest.mark.parametrize(
+    "follow_up",
+    [
+        "Yes, go ahead and edit the files.",
+        "Approved, fix it.",
+        "Please fix the failing test.",
+        "Implement the change and run the tests.",
+    ],
+)
+def test_newer_edit_direction_clears_old_read_only_scope(follow_up: str) -> None:
+    entries = [_entry("Only read the config; do not edit files."), _entry(follow_up)]
+    note = focus_note(entries).casefold()
+    assert "read-only" not in note
+    assert "do not make edits" not in note
+
+
+def test_completed_file_edit_clears_earlier_read_only_scope() -> None:
+    def edit_effect(tool_name: str) -> JsonObject:
+        return cast(
+            JsonObject,
+            {
+                "type": "effect",
+                "id": "effect-1",
+                "generationStatus": "completed",
+                "toolCallId": "call-1",
+                "detail": {"kind": "tool", "toolName": tool_name},
+                "state": {"status": "completed", "output": {"type": "success"}},
+            },
+        )
+
+    for tool_name in ("file_system.write_file", "file_system.edit"):
+        entries = [
+            _entry("Only read the config; do not edit files."),
+            edit_effect(tool_name),
+            _entry("Continue."),
+        ]
+        note = focus_note(entries).casefold()
+        assert "read-only" not in note
+        assert "editing is explicitly allowed" in note
+
+
+def test_unconstrained_request_mentioning_just_use_is_not_a_scope() -> None:
+    entries = [
+        _entry(
+            "im not sure what do you want exactly, research these urls online and "
+            "in repos like ../lustro and find correct ones and just use them"
+        ),
+        _entry("Continue."),
+    ]
+    assert focus_note(entries) == ""
+    assert focus_note([_entry("Fix the bug.")]) == ""
+    assert focus_note([_entry("Implement the change and run the tests.")]) == ""
+
+
+def test_recovery_note_is_placed_before_latest_direct_user_message() -> None:
+    system = RustSystemMessage(content=[RustTextContentBlock(text="system")])
+    earlier = RustUserMessage(content=[RustTextContentBlock(text="earlier")])
+    context = RustUserMessage(
+        content=[RustTextContentBlock(text="context")], context=True
+    )
+    latest = RustUserMessage(content=[RustTextContentBlock(text="latest")])
+    shown = [system, earlier, context, latest]
+
+    assert _LocalActionState._recovery_note_index(shown) == 3
+    assert _LocalActionState._recovery_note_index([system]) == 1
+    assert _LocalActionState._recovery_note_index([]) == 0
 
 
 def test_focus_note_inherits_only_parent_advisory_not_delegated_text() -> None:

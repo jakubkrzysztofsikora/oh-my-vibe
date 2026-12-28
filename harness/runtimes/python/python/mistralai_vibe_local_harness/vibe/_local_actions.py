@@ -1268,6 +1268,20 @@ class _LocalActionState:
             )
             genai_spans.emit_genai_span(sink, span)
 
+    @staticmethod
+    def _recovery_note_index(shown: Sequence[RustMessage]) -> int:
+        """Place recovery context before the latest direct user message.
+
+        Appending it after the conversation made it read as the newest user
+        instruction, so the model could follow stale advisory scope over the
+        user's actual directions and approvals.
+        """
+        for index in range(len(shown) - 1, -1, -1):
+            message = shown[index]
+            if isinstance(message, RustUserMessage) and not message.context:
+                return index
+        return 1 if shown and isinstance(shown[0], RustSystemMessage) else 0
+
     def _provider_messages(self, action: RustLLMCallAction) -> list[RustMessage]:
         shown = show_context(self._messages)
         if action.purpose != "agent":
@@ -1306,7 +1320,8 @@ class _LocalActionState:
                     )
                 ],
             )
-            shown.extend(show_context([context]))
+            placement = self._recovery_note_index(shown)
+            shown[placement:placement] = show_context([context])
         return shown
 
     async def _execute(self, action: RustAction) -> RustEvent:  # noqa: PLR0911, PLR0912 - one branch and return per action kind

@@ -59,25 +59,79 @@ _READ_ONLY = re.compile(
 )
 _NO_EDIT = re.compile(
     r"\b(?:do not|don't|dont|never)\s+(?:edit|modify|change|write|create|delete|remove)\b|"
+    r"\b(?:edit|modify|change|touch|write|delete|remove)\s+nothing\b|"
     r"\b(?:nie|nigdy)\s+(?:edytuj|edytować|edytowac|modyfikuj|zmieniaj|zmień|zmien|"
     r"pisz|twórz|tworz|usuwaj|usuń|usun)\b",
     re.IGNORECASE,
 )
 _SCOPE_MARKER = re.compile(
-    r"\b(?:only|just)\s+(?:read|inspect|review|check|use|edit|modify|change|update|write|"
-    r"create|add|remove|delete|touch|include|focus|look|run|execute|test|open)\b|"
-    r"\b(?:limit(?:ed)?\s+to|restrict(?:ed)?\s+to|scope|don't touch|do not touch|"
-    r"dont touch|never touch|don't change|do not change|dont change|never change|"
-    r"don't modify|do not modify|never modify|"
-    r"tylko|wyłącznie|wylacznie|ogranicz|nie dotykaj|nie zmieniaj|nie modyfikuj)\b",
+    r"\b(?:only|just)\s+(?:edit|modify|change|update|write|create|add|remove|delete|"
+    r"touch|refactor|patch|rewrite|apply|replace)\b|"
+    r"\b(?:limit(?:ed)?\s+to|restrict(?:ed)?\s+to|scope\s*(?::|to\b)|don't touch|"
+    r"do not touch|dont touch|never touch|don't change|do not change|dont change|"
+    r"never change|don't modify|do not modify|never modify|"
+    r"tylko\s+(?:edytuj|edytować|edytowac|zmień|zmien|zmieniaj|modyfikuj|pisz|twórz|"
+    r"tworz|usuń|usun|usuwaj|dodaj|zaktualizuj|popraw|przepisz)|"
+    r"ogranicz|nie dotykaj|nie zmieniaj|nie modyfikuj)\b",
     re.IGNORECASE,
 )
 _EDIT_ACTION = re.compile(
-    r"\b(?:go ahead and|you can|you may|allowed to)\s+(?:edit|modify|change|write)\b|"
-    r"\bediting (?:is )?(?:allowed|okay|ok)\b|"
+    r"\b(?:go ahead and|you can|you may|you're allowed to|you are allowed to|"
+    r"allowed to|feel free to|permission to)\s+(?:edit|modify|change|write|update|"
+    r"create|delete|remove|fix|implement|apply|patch|refactor|rewrite)\b|"
+    r"\bediting (?:is )?(?:allowed|okay|ok|approved|permitted)\b|"
+    r"\b(?:edits?|changes?)\s+(?:are\s+)?(?:allowed|okay|ok|approved|permitted)\b|"
     r"\b(?:możesz|mozesz) (?:edytować|edytowac|pisać|pisac|zmieniać|zmieniac)\b",
     re.IGNORECASE,
 )
+_APPROVAL = re.compile(
+    r"\b(?:i\s+)?(?:approve|approved|authorize|authorized|authorise|authorised|"
+    r"permission granted|you have (?:my )?permission)\b",
+    re.IGNORECASE,
+)
+_CONSTRAINT_DENIAL = re.compile(
+    r"\b(?:who|what|why|when|where|how)\s+(?:told|said|says?|gave|made)\b|"
+    r"\b(?:i|we)\s+(?:have\s+not|haven['’]?t|havent|never|did\s+not|didn['’]?t|"
+    r"didnt)\s+(?:told|said|asked|authorized|authorised|allowed|permitted|approved|"
+    r"required)\b|"
+    r"\b(?:no|not|never|without)\s+(?:a\s+|any\s+)?read[- ]only\b|"
+    r"\b(?:not|never|isn['’]?t|aren['’]?t|wasn['’]?t|weren['’]?t)\s+(?:be\s+|stay\s+|"
+    r"keep\s+)?(?:read[- ]only|read only|no edits?)\b|"
+    r"\b(?:do not|don't|dont)\s+(?:be|stay|keep|treat)\b[^.!?\n]{0,60}"
+    r"\b(?:read[- ]only|read only|no edits?)\b|"
+    r"\b(?:stop|quit)\s+(?:saying|being|acting|treating)\b[^.!?\n]{0,60}"
+    r"\b(?:read[- ]only|read only|no edits?|constraint|restriction)\b|"
+    r"\b(?:lift|lifting|remove|removing|clear|clearing|drop|dropping)\b[^.!?\n]{0,40}"
+    r"\b(?:read[- ]only|read only|no[- ]edit|constraint|restriction)\b",
+    re.IGNORECASE,
+)
+_NEGATED_ALLOW = re.compile(
+    r"\b(?:not|never|no|nor|haven['’]?t|havent|didn['’]?t|didnt|don't|dont|"
+    r"do not|did not)\s+(?:approved?|authoriz(?:e|ed)|authoris(?:e|ed)|allowed|"
+    r"permitted)\b|"
+    r"\b(?:i|we)\s+(?:have\s+not|have\s+no|did\s+not|never|didn['’]?t|didnt)\s+"
+    r"(?:told|said|approved?|authorized|authorised|allowed|permitted)\b",
+    re.IGNORECASE,
+)
+_QUESTION = re.compile(r"\?\s*$")
+_CHALLENGE = re.compile(
+    r"\b(?:who|what|why|when|where|how)\s+(?:told|said|says?|gave|made)\b",
+    re.IGNORECASE,
+)
+_EDIT_REQUEST = re.compile(
+    r"^\s*(?:(?:ok|okay|yes|yeah|sure|please|now|then|and|also|but|no|nope|"
+    r"nah|just)[\s,.:!-]+)*"
+    r"(?:edit|modify|change|update|write|create|delete|remove|implement|fix|patch|"
+    r"refactor|rewrite|apply|add)\b",
+    re.IGNORECASE,
+)
+_SHORT_APPROVAL = re.compile(
+    r"^\s*(?:(?:yes|yeah|yep|ok|okay|sure|fine|alright|please)[\s,.!:;-]+)*"
+    r"(?:go ahead|do it|proceed|approved?|authorized?|authorised?|"
+    r"make (?:the )?changes?|fix it|implement it|apply it)[\s.!]*$",
+    re.IGNORECASE,
+)
+_EDIT_EFFECT_TOOLS = frozenset({"file_system.write_file", "file_system.edit"})
 _FILLER = frozenset({
     "ok",
     "okay",
@@ -174,15 +228,25 @@ def focus_note(entries: Sequence[JsonObject]) -> str:
                     is_paused = inherited[0]
                 scope = inherited[1]
             break
+        if _completed_edit_effect(entry):
+            scope = "editing is explicitly allowed"
+            break
         text = direct_text(entry)
         if not text or _is_filler(text):
             continue
         if is_paused is None:
             is_paused = _is_pause(text)
-        if scope := _scope_constraint(text):
+        if _denies_constraint(text):
+            scope = None
             break
         if _allows_edit(text):
             scope = "editing is explicitly allowed"
+            break
+        if constraint := _scope_constraint(text):
+            scope = constraint
+            break
+        if _supersedes_scope(text):
+            scope = None
             break
     if not is_paused and scope is None:
         return ""
@@ -228,10 +292,50 @@ def _is_filler(text: str) -> bool:
     return _WHITESPACE.sub(" ", normalized).strip() in _FILLER
 
 
+def _denies_constraint(text: str) -> bool:
+    folded = text.casefold()
+    mentions_constraint = (
+        _READ_ONLY.search(text) is not None
+        or _NO_EDIT.search(text) is not None
+        or "constraint" in folded
+        or "restriction" in folded
+    )
+    if not mentions_constraint:
+        return False
+    return bool(_CONSTRAINT_DENIAL.search(text) or _QUESTION.search(text))
+
+
 def _allows_edit(text: str) -> bool:
-    if _READ_ONLY.search(text) or _NO_EDIT.search(text):
+    if _READ_ONLY.search(text) or _NO_EDIT.search(text) or _denies_constraint(text):
+        return False
+    if any(p.search(text) for p in (_QUESTION, _CHALLENGE, _NEGATED_ALLOW)):
         return False
     return bool(_EDIT_ACTION.search(text))
+
+
+def _supersedes_scope(text: str) -> bool:
+    if _denies_constraint(text) or _allows_edit(text):
+        return True
+    if is_continuation(text) or _is_pause(text):
+        return False
+    return bool(
+        _APPROVAL.search(text)
+        or _EDIT_REQUEST.search(text)
+        or _SHORT_APPROVAL.search(text)
+    )
+
+
+def _completed_edit_effect(entry: JsonObject) -> bool:
+    if entry.get("type") != "effect" or entry.get("generationStatus") != "completed":
+        return False
+    detail = entry.get("detail")
+    state = entry.get("state")
+    return (
+        isinstance(detail, dict)
+        and detail.get("toolName") in _EDIT_EFFECT_TOOLS
+        and isinstance(state, dict)
+        and state.get("status") == "completed"
+    )
 
 
 def _is_pause(text: str) -> bool:
@@ -241,6 +345,8 @@ def _is_pause(text: str) -> bool:
 
 
 def _scope_constraint(text: str) -> str | None:
+    if _denies_constraint(text):
+        return None
     if _READ_ONLY.search(text):
         return "read-only, do not make edits"
     if _NO_EDIT.search(text):
