@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
+import ipaddress
 import json
 import ssl
 from typing import Literal
@@ -53,6 +54,14 @@ _MODEL_NAMES: dict[ModelKind, str] = {
 _SECRET_KINDS: frozenset[ModelKind] = frozenset({"debunker", "nli", "claim_lookup"})
 # Public model endpoints must stay public; internal sidecars may be loopback.
 _LOOPBACK_KINDS: frozenset[ModelKind] = frozenset({"debunker", "nli", "claim_lookup"})
+_TAILSCALE_NET = ipaddress.ip_network("100.64.0.0/10")
+
+
+def _tailscale_literal(host: str) -> ipaddress.IPv4Address | None:
+    address = parse_ip_literal(host)
+    if isinstance(address, ipaddress.IPv4Address) and address in _TAILSCALE_NET:
+        return address
+    return None
 
 
 @dataclass(frozen=True, slots=True)
@@ -229,23 +238,26 @@ class ModelHttpClient:
             raise _endpoint_error(kind, "invalid URL") from None
 
         loopback = is_loopback_hostname(url.host)
+        tailscale = _tailscale_literal(url.host) if kind in _LOOPBACK_KINDS else None
+        direct_internal = loopback or tailscale is not None
         if loopback and not self._loopback_allowed():
             raise _endpoint_error(kind, "a public endpoint is required")
-        if loopback and url.scheme not in {"http", "https"}:
+        if direct_internal and url.scheme not in {"http", "https"}:
             raise _endpoint_error(kind, "only HTTP or HTTPS is allowed")
-        if not loopback and url.scheme != "https":
+        if not direct_internal and url.scheme != "https":
             raise _endpoint_error(kind, "public endpoints must use HTTPS")
-        if not loopback and url.port != _HTTPS_PORT:
+        if not direct_internal and url.port != _HTTPS_PORT:
             raise _endpoint_error(kind, "public endpoints must use port 443")
 
         config = WebFetchConfig(
             source="local",
             allowed_domains=[url.host],
             allowed_ports=[url.port],
+            private_hosts=[str(tailscale)] if tailscale is not None else [],
             allow_loopback=loopback,
         )
         via_proxy = bool(
-            not loopback
+            not direct_internal
             and isinstance(transport, PinnedWebFetchTransport)
             and transport.uses_proxy_for(httpx2.URL(self._url))
         )
@@ -265,6 +277,10 @@ class ModelHttpClient:
             raise _endpoint_error(
                 kind, "loopback hostname resolved to a non-loopback address"
             )
+        if tailscale is not None and (
+            not ips or any(parse_ip_literal(ip) != tailscale for ip in ips)
+        ):
+            raise _endpoint_error(kind, "tailscale hostname or address policy")
         return _PreparedEndpoint(
             url=url, ips=ips, loopback=loopback, via_proxy=via_proxy
         )
@@ -294,10 +310,12 @@ class ModelHttpClient:
         if self._transport_factory is not None:
             transport = self._transport_factory()
         else:
+            direct_internal = is_loopback_hostname(configured_hostname) or (
+                self._kind in _LOOPBACK_KINDS
+                and _tailscale_literal(configured_hostname) is not None
+            )
             transport_class = (
-                _DirectPinnedTransport
-                if is_loopback_hostname(configured_hostname)
-                else PinnedWebFetchTransport
+                _DirectPinnedTransport if direct_internal else PinnedWebFetchTransport
             )
             owned_transport = transport_class(
                 ssl_context=ssl_context, network_backend=network_backend

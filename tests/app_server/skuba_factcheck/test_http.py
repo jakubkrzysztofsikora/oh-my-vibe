@@ -213,6 +213,9 @@ async def test_debunker_missing_secret_fails_before_any_http_request() -> None:
         ("disinfo", "https://127.0.0.1/v1/disinfo/typed-score"),
         ("laya", "http://projektlustro.eu/v1/disinfo/laya-typed-score"),
         ("debunker", "http://192.168.1.10:8122/v1/disinfo/debunker"),
+        ("disinfo", "http://100.116.31.6:8200/v1/disinfo/typed-score"),
+        ("nli", "http://100.128.0.1:8200/internal/stance"),
+        ("nli", "http://192.168.1.10:8200/internal/stance"),
         ("debunker", "https://169.254.169.254/v1/disinfo/debunker"),
         ("debunker", "http://deb.localhost:8122/v1/disinfo/debunker"),
         ("debunker", "https://localhost:8443/v1/disinfo/debunker"),
@@ -525,6 +528,92 @@ async def test_http_date_retry_after_is_bounded() -> None:
     with pytest.raises(FactcheckError) as far:
         await client_with_retry(later).post({"text": "claim", "lang": "pl"})
     assert far.value.retry_after_seconds is None
+
+
+# ---------------------------------------------------------------------------
+# Tailscale-internal NLI / ClaimReview endpoints
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("kind", "path"), [("nli", "/internal/stance"), ("claim_lookup", "/internal/match")]
+)
+async def test_tailscale_internal_endpoint_supports_http_with_secret(
+    kind: ModelKind, path: str
+) -> None:
+    requests: list[httpx2.Request] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        requests.append(request)
+        return json_response({"ok": True})
+
+    url = f"http://100.116.31.6:8200{path}"
+    client = remote_client(kind, handler, url=url)
+
+    body = await client.post({"text": "claim", "lang": "pl"})
+
+    assert body == {"ok": True}
+    assert len(requests) == 1
+    assert str(requests[0].url) == url
+    assert requests[0].headers["X-Lustro-Internal-Secret"] == FIXTURE_SECRET
+
+
+@pytest.mark.asyncio
+async def test_tailscale_internal_endpoint_bypasses_proxy_transport(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class DirectSelected(Exception):
+        pass
+
+    class ProxySelected(Exception):
+        pass
+
+    def direct_transport(**_kwargs: object) -> None:
+        raise DirectSelected
+
+    def proxy_transport(**_kwargs: object) -> None:
+        raise ProxySelected
+
+    monkeypatch.setattr(http_module, "_DirectPinnedTransport", direct_transport)
+    monkeypatch.setattr(http_module, "PinnedWebFetchTransport", proxy_transport)
+    client = ModelHttpClient(
+        kind="nli",
+        url="http://100.116.31.6:8200/internal/stance",
+        timeout_seconds=2,
+        secret=FIXTURE_SECRET,
+    )
+
+    with pytest.raises(DirectSelected):
+        await client.post({"text": "claim", "lang": "pl"})
+
+
+@pytest.mark.asyncio
+async def test_tailscale_hostname_is_refused_even_when_it_resolves_to_tailscale_ip() -> (
+    None
+):
+    called = False
+
+    async def tailscale_resolver(_host: str, _port: int) -> list[str]:
+        return ["100.116.31.6"]
+
+    def handler(_request: httpx2.Request) -> httpx2.Response:
+        nonlocal called
+        called = True
+        return json_response({"ok": True})
+
+    client = remote_client(
+        "nli",
+        handler,
+        url="http://operator.tailnet.example:8200/internal/stance",
+        resolver=tailscale_resolver,
+    )
+
+    with pytest.raises(FactcheckError) as caught:
+        await client.post({"text": "claim", "lang": "pl"})
+
+    assert caught.value.code == "endpoint_refused"
+    assert called is False
 
 
 # ---------------------------------------------------------------------------

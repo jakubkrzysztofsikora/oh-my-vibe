@@ -59,7 +59,7 @@ matches nothing fails closed instead of re-enabling every model, and explicit
 | --- | --- |
 | `SKUBA_DISINFO_URL` | Public HTTPS Disinfo typed-score endpoint; defaults to the ProjektLustro route. |
 | `SKUBA_LAYA_URL` | Public HTTPS Laya typed-score endpoint; defaults to the ProjektLustro route. |
-| `SKUBA_DEBUNKER_URL` | Loopback Debunker wrapper or explicitly configured public HTTPS endpoint. |
+| `SKUBA_DEBUNKER_URL` | Loopback or direct Tailscale Debunker wrapper, or explicitly configured public HTTPS endpoint. |
 | `SKUBA_DEBUNKER_INTERNAL_SECRET` | Runtime-only internal secret. Inject through the approved secret-delivery path; never put it in chat, skills, logs, or test output. |
 | `SKUBA_NLI_URL` | Claim-relative entailment endpoint; defaults to the operator's loopback `/internal/stance`. |
 | `SKUBA_CLAIM_LOOKUP_URL` | Already-checked ClaimReview retrieval endpoint; defaults to the operator's loopback `/internal/match`. |
@@ -76,9 +76,11 @@ Public Disinfo/Laya routes share a 30-requests/minute/IP limit. The adapters do
 not automatically retry; honor `Retry-After`. Public endpoints require HTTPS on
 port 443, and Disinfo/Laya refuse loopback unless `SKUBA_MODEL_ALLOW_LOOPBACK=1`
 is set for local fixtures. The operator-internal Debunker, NLI, and ClaimReview
-endpoints may run on loopback HTTP because they carry
-`X-Lustro-Internal-Secret`; their hostname must resolve exclusively to loopback
-addresses, and loopback traffic bypasses proxies. Each internal endpoint
+endpoints may use direct HTTP on loopback or a Tailscale IPv4 literal in
+`100.64.0.0/10` because they carry `X-Lustro-Internal-Secret`. Loopback
+hostnames must resolve exclusively to loopback addresses; Tailscale endpoints
+must be IP literals resolving only to the configured address. This direct
+traffic bypasses proxies. Hostnames and other private addresses remain refused. Each internal endpoint
 requires its secret before any socket is opened. Model calls never present Vibe's mTLS client
 certificate. Remote calls may inherit proxy-side DNS trust in split-horizon
 setups; use approved direct egress when client-side public-IP validation is
