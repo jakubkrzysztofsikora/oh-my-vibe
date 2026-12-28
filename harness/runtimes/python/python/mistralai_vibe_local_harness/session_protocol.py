@@ -480,6 +480,9 @@ class CompletedPublicTurn(SessionProtocolModel):
     repeated_tool_failure: str | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
+    continued_answer: str | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class FailedPublicTurn(SessionProtocolModel):

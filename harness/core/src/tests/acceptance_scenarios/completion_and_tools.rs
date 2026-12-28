@@ -1771,6 +1771,86 @@ fn cut_off_completion(action: &Value, text: &str) -> Value {
     })
 }
 
+fn section_limit(action: &Value, text: &str) -> Value {
+    let mut command = cut_off_completion(action, text);
+    command["result"]["continue_text"] = json!(true);
+    command
+}
+
+#[test]
+fn output_limit_preserves_sections_and_budget_across_restore() {
+    let id = "sections";
+    let mut runtime = SynchronousRuntime::new(output_limit_recovery_config(8, 1));
+    let first = runtime.start_turn(id, "write the report");
+    let second = runtime
+        .apply(
+            section_limit(&first, "first part"),
+            running(id)
+                .dispatch(llm_call(1))
+                .observe(cut_off_committed(id, &first, "first part")),
+        )
+        .only_action();
+    runtime.assert_last_model_message_update(
+        &second,
+        "append",
+        &[
+            model_assistant_text("first part"),
+            model_context_text("Your previous section reached the output token limit. Continue only the unfinished answer from the cutoff. Do not repeat text or actions."),
+        ],
+    );
+    runtime.restart_from_checkpoint_with_config(output_limit_recovery_config(8, 1));
+    runtime.apply(
+        section_limit(&second, "last part"),
+        completed(id, vec![json!({"type": "text", "text": "last part"})])
+            .observe(cut_off_committed(id, &second, "last part"))
+            .observe(turn_completed_at_output_limit(id, "last part")),
+    );
+}
+
+#[test]
+fn output_limit_defers_to_steering_instead_of_resuming() {
+    let id = "redirect";
+    let mut runtime = SynchronousRuntime::new(output_limit_recovery_config(8, 2));
+    let first = runtime.start_turn(id, "write the report");
+    runtime.receive_steering(id, "stop", &[&first]);
+    let second = runtime
+        .apply(
+            section_limit(&first, "fragment"),
+            running(id)
+                .dispatch(llm_call(1))
+                .observe(cut_off_committed(id, &first, "fragment"))
+                .observe(turn_steered(id, "stop")),
+        )
+        .only_action();
+    runtime.assert_last_model_message_update(
+        &second,
+        "append",
+        &[model_assistant_text("fragment"), model_user_text("stop")],
+    );
+}
+
+#[test]
+fn output_limit_never_dispatches_even_valid_partial_tool_arguments() {
+    for config in [config(), output_limit_recovery_config(1, 2)] {
+        let id = "partial-write";
+        let mut runtime = SynchronousRuntime::new(config);
+        let first = runtime.start_turn(id, "write the report");
+        let mut command = section_limit(&first, "partial");
+        command["result"]["parts"] = json!([{
+            "type": "tool_call", "name": "write_file", "id": "write",
+            "arguments_json": r#"{"path":"report","content":"partial"}"#,
+        }]);
+        let notice =
+            "Output limit reached inside a tool call. No tool ran. Retry with smaller steps.";
+        runtime.apply(
+            command,
+            completed(id, vec![json!({"type": "text", "text": notice})])
+                .observe(cut_off_committed(id, &first, notice))
+                .observe(turn_completed_at_output_limit(id, notice)),
+        );
+    }
+}
+
 fn cut_off_committed(turn_id: &str, action: &Value, text: &str) -> Value {
     let mut candidate = text_candidate(text);
     candidate["finish_reason"] = json!("length");

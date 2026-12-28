@@ -64,6 +64,7 @@ class ChildSessionHost(Protocol):
         message: str,
         target: SpawnTarget,
         operation_key: str,
+        content_meta: JsonObject | None = None,
     ) -> ChildCommandAdmission: ...
 
     async def send_child_message(

@@ -373,6 +373,7 @@ class UnifiedHarnessSessionBackend:  # noqa: PLR0904 - implements app-server ses
             self._action_adapter.configure(adapter_config)
             self._action_adapter.bind_before_model_step(self._settle_workspace_move)
             self._action_adapter.bind_pending_model_input(self._pending_model_input)
+            self._action_adapter.bind_history(self._recovery_history)
         # Kept apart from the merged set inside ``action_adapter``: a child Session
         # inherits this Session's ``hook_bindings``, so it has to re-merge the same
         # foreign handlers against the Host's own builtins (see
@@ -3672,6 +3673,7 @@ class UnifiedHarnessSessionBackend:  # noqa: PLR0904 - implements app-server ses
         message: str,
         target: SpawnTarget,
         operation_key: str,
+        content_meta: JsonObject | None = None,
     ) -> None:
         runtime = self._runtime_for_host()
         # A stranded turn still shows Core running. Settled first, a retried
@@ -3686,7 +3688,12 @@ class UnifiedHarnessSessionBackend:  # noqa: PLR0904 - implements app-server ses
         command = RustUserMessageEvent(
             turn_id=target.command.turn_id,
             content=self._with_input_id(
-                [RustTextContentBlock(text=message)], target.child_command_id
+                [
+                    RustTextContentBlock(text=message).model_copy(
+                        update={"meta": content_meta}
+                    )
+                ],
+                target.child_command_id,
             ),
             mode="queue",
         )
@@ -3839,6 +3846,12 @@ class UnifiedHarnessSessionBackend:  # noqa: PLR0904 - implements app-server ses
         from the command's id, so a retry of the same command keeps it.
         """
         return _with_input_id(content, self._session_id, client_command_id)
+
+    def _recovery_history(self) -> Sequence[JsonObject]:
+        runtime = self._runtime
+        return (
+            runtime.projection if runtime is not None else self._state
+        ).history.entries
 
     def _pending_model_input(self) -> Sequence[RustMessage]:
         """What Core admitted to the running Turn that the model has not seen."""

@@ -3699,6 +3699,7 @@ class UnifiedHarnessSessionBackendHost:  # noqa: PLR0904 - implements the app-se
         message: str,
         target: SpawnTarget,
         operation_key: str,
+        content_meta: JsonObject | None = None,
     ) -> ChildCommandAdmission:
         session = self._require_live_child(child)
         identity = session._runtime_for_host().identity
@@ -3709,6 +3710,7 @@ class UnifiedHarnessSessionBackendHost:  # noqa: PLR0904 - implements the app-se
             message=message,
             target=target,
             operation_key=operation_key,
+            content_meta=content_meta,
         )
         return ChildCommandAdmission(target=target, turn_id=target.command.turn_id)
 
@@ -7145,6 +7147,9 @@ def _child_turn_outcome(
                 [{"type": "text", "text": stated_reason}] if stated_reason else []
             )
             final_answer = stated_reason
+        elif turn.continued_answer is not None:
+            final_answer = turn.continued_answer
+            output = [{"type": "text", "text": final_answer}]
         else:
             output, final_answer = _assistant_output(state, turn_id)
         return CompletedChildTurnOutcome(

@@ -68,10 +68,12 @@ from mistralai_vibe_local_harness.protocol import (
     RustReplaceAssistantContent,
     RustRuntimeBuiltinToolCall,
     RustRuntimeBuiltinToolCallAction,
+    RustSystemMessage,
     RustTextContentBlock,
     RustToolFailedEvent,
     RustToolFailureResult,
     RustToolSucceededEvent,
+    RustUserMessage,
 )
 from mistralai_vibe_local_harness.session_protocol import JsonObject
 from mistralai_vibe_local_harness.vibe import _genai_spans as genai_spans
@@ -81,6 +83,7 @@ from mistralai_vibe_local_harness.vibe._completion import (
     request_route,
 )
 from mistralai_vibe_local_harness.vibe._file_tools import execute_file_tool
+from mistralai_vibe_local_harness.vibe._focus import focus_note, paused
 from mistralai_vibe_local_harness.vibe._hook_matcher import qualified_tool_name
 from mistralai_vibe_local_harness.vibe._mcp_apps import MCPAppToolDenied
 from mistralai_vibe_local_harness.vibe._oversized_results import saved_if_oversized
@@ -108,6 +111,10 @@ from mistralai_vibe_local_harness.vibe._request_origin import (
     judged_request,
 )
 from mistralai_vibe_local_harness.vibe._request_size import ToolCatalogue
+from mistralai_vibe_local_harness.vibe._resume import (
+    progress_note,
+    repeated_file_action,
+)
 from mistralai_vibe_local_harness.vibe._runtime import (
     USER_QUESTION_GROUP,
     USER_QUESTION_TOOL,
@@ -133,7 +140,10 @@ from mistralai_vibe_local_harness.vibe._shell_tools import (
     ShellSession,
     execute_shell_tool,
 )
-from mistralai_vibe_local_harness.vibe._shown_context import show_context
+from mistralai_vibe_local_harness.vibe._shown_context import (
+    SESSION_API_CONTEXT_META_KEY,
+    show_context,
+)
 from mistralai_vibe_local_harness.vibe._skill_tools import execute_skill_tool
 from mistralai_vibe_local_harness.vibe._smart_approve import (
     CLASSIFIER_PROMPT_VERSION,
@@ -846,6 +856,7 @@ class _LocalActionState:
         # What Core admitted to the running Turn that the model has not seen
         # yet; the Session binds it (see ``bind_pending_model_input``).
         self._pending_model_input: Callable[[], Sequence[RustMessage]] = tuple
+        self._history: Callable[[], Sequence[JsonObject]] = tuple
         self._tools = ToolCatalogue()
         self._message_revision: int | None = None
         self._tool_revision: int | None = None
@@ -881,6 +892,9 @@ class _LocalActionState:
         self._project_roots: list[str] = []
         self._refresh_project_roots()
         self._before_model_step: Callable[[], Awaitable[None]] | None = None
+
+    def bind_history(self, history: Callable[[], Sequence[JsonObject]]) -> None:
+        self._history = history
 
     def bind_pending_model_input(
         self, pending: Callable[[], Sequence[RustMessage]]
@@ -1254,6 +1268,47 @@ class _LocalActionState:
             )
             genai_spans.emit_genai_span(sink, span)
 
+    def _provider_messages(self, action: RustLLMCallAction) -> list[RustMessage]:
+        shown = show_context(self._messages)
+        if action.purpose != "agent":
+            return shown
+        entries = self._history()
+        if not entries:
+            return shown
+        if (
+            action.output_type is None
+            and shown
+            and isinstance(shown[0], RustSystemMessage)
+        ):
+            route = request_route(action, self._config)
+            cap = (
+                _request_config(action, self._config, route).max_tokens
+                or route.max_output_tokens
+            )
+            target = f" under {max(1, cap // 2)} tokens each" if cap else ""
+            guidance = RustTextContentBlock(
+                text=(
+                    f"Split long answers and file changes into self-contained sections{target}. "
+                    "Record completed steps in the task list when available. "
+                    "Resume only unfinished work. A continuation never reverses a correction."
+                )
+            )
+            shown[0] = shown[0].model_copy(
+                update={"content": [*shown[0].content, guidance]}
+            )
+        note = "\n".join(filter(None, (focus_note(entries), progress_note(entries))))
+        if note:
+            context = RustUserMessage(
+                context=True,
+                content=[
+                    RustTextContentBlock(
+                        text=note, _meta={SESSION_API_CONTEXT_META_KEY: True}
+                    )
+                ],
+            )
+            shown.extend(show_context([context]))
+        return shown
+
     async def _execute(self, action: RustAction) -> RustEvent:  # noqa: PLR0911, PLR0912 - one branch and return per action kind
         if isinstance(action, RustLLMCallAction):
             self.record_llm_iteration(action)
@@ -1268,7 +1323,7 @@ class _LocalActionState:
                     )
                 except Exception:
                     logger.debug("Model execution capture failed", exc_info=True)
-            shown = show_context(self._messages)
+            shown = self._provider_messages(action)
             coro = execute_completion(
                 action,
                 shown,
@@ -1277,7 +1332,14 @@ class _LocalActionState:
                 retry_sink=self._retry_sink,
                 delta_sink=self._delta_sink,
             )
-            return await self._track_llm(action, config, shown, coro)
+            event = await self._track_llm(action, config, shown, coro)
+            if (
+                action.purpose == "agent"
+                and isinstance(event, RustCompletionSucceededEvent)
+                and event.result.finish_reason == "length"
+            ):
+                event.result.continue_text = not paused(self._history())
+            return event
         if (
             isinstance(action, RustProvidedToolCallAction)
             and self._provided_tool_executor is not None
@@ -1316,6 +1378,18 @@ class _LocalActionState:
                 action, self._with_approval_note(event, action.action_id)
             )
         if isinstance(action, RustRuntimeBuiltinToolCallAction):
+            if action.call.name in {
+                _WRITE_TOOL,
+                "file_system.edit",
+            } and repeated_file_action(self._history(), action):
+                return _failed_tool_action(
+                    action,
+                    code="already_completed",
+                    message=(
+                        "This exact change succeeded before the interruption. "
+                        "Inspect the file and continue with the first unfinished step."
+                    ),
+                )
             denial = await self._gate_tool_call(
                 action, self._config.tool_modes.get(action.call.name, "allow")
             )

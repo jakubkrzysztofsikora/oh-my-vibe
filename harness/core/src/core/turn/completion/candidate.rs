@@ -197,6 +197,7 @@ pub(in crate::core::turn) enum AcceptedCompletionContinuation {
         output: Vec<ContentBlock>,
         stop_reason: Option<TurnStopReason>,
     },
+    ContinueAnswer,
     ToolBatch(Box<ToolBatchTransition>),
 }
 
@@ -206,18 +207,40 @@ pub(in crate::core::turn) fn resolve_completion(
 ) -> Result<CompletionTransition, CoreError> {
     match event {
         CompletionEvent::Succeeded { action_id, result } => {
+            let policy = result.continue_text;
             let mut candidate = parse_completion_result(result)?;
-            if recovers_from_output_limit(&context.turn, &candidate) {
-                return Ok(CompletionTransition {
-                    resolution: output_limit_retry(&context, action_id, &candidate),
-                });
+            if candidate.finish_reason == CompletionFinishReason::Length {
+                let retry = recovers_from_output_limit(&context.turn, &candidate)
+                    && (policy.is_none() || !context.hooks.state.has_pending_turn_input());
+                if retry && policy == Some(true) && can_continue_answer(&context.turn, &candidate) {
+                    candidate.continue_text = context.turn.output_limit_retries < 2
+                        && context
+                            .hooks
+                            .state
+                            .context
+                            .latest_assistant_content_in_current_turn()
+                            != candidate.message.content_blocks();
+                } else if retry && policy != Some(false) {
+                    return Ok(CompletionTransition {
+                        resolution: output_limit_retry(&context, action_id, &candidate),
+                    });
+                } else if !candidate.message.tool_calls().is_empty() {
+                    if policy.is_none() {
+                        candidate.finish_reason = CompletionFinishReason::ToolCall;
+                    } else {
+                        candidate.message.content = vec![AssistantPart::Content(
+                            ContentBlock::text(
+                                "Output limit reached inside a tool call. No tool ran. Retry with smaller steps.",
+                            ),
+                        )];
+                    }
+                }
             }
             if let Some(found) = recovers_from_text_tool_call(&context, &candidate) {
                 return Ok(CompletionTransition {
                     resolution: text_tool_call_retry(&context, action_id, &found),
                 });
             }
-            settle_cut_off_tool_calls(&mut candidate);
             let resolution = if context.hooks.post_llm_binding_ids.is_empty() {
                 resolve_after_post_llm(&context, action_id, candidate, None)?
             } else {
@@ -376,10 +399,6 @@ fn resolve_retry(
     })
 }
 
-/// A completion cut off at the output limit is unfinished: either an answer
-/// that stops mid-sentence or a tool call whose arguments stop mid-value.
-/// While the turn has recovery budget and an iteration to spend, discard it
-/// before any Hook sees it and ask for a shorter response.
 fn recovers_from_output_limit(turn: &CandidateTurn, candidate: &CompletionCandidate) -> bool {
     candidate.finish_reason == CompletionFinishReason::Length
         && turn
@@ -438,16 +457,18 @@ fn text_tool_call_retry(
     }
 }
 
-/// Without recovery, a completion cut off inside a tool call keeps its tool
-/// calls: each runs or reports its own argument error, as for any tool call
-/// finish. Its finish reason becomes `tool_call` so the candidate stays a
-/// well-formed tool call completion.
-fn settle_cut_off_tool_calls(candidate: &mut CompletionCandidate) {
-    if candidate.finish_reason == CompletionFinishReason::Length
-        && !candidate.message.tool_calls().is_empty()
-    {
-        candidate.finish_reason = CompletionFinishReason::ToolCall;
-    }
+fn can_continue_answer(turn: &CandidateTurn, candidate: &CompletionCandidate) -> bool {
+    !turn.structured_output
+        && candidate.message.content.iter().all(|part| {
+            matches!(
+                part,
+                AssistantPart::Content(ContentBlock::Text(_))
+                    | AssistantPart::Semantic(AssistantSemanticPart::Reasoning { .. })
+            )
+        })
+        && candidate.message.content.iter().any(|part| {
+            matches!(part, AssistantPart::Content(ContentBlock::Text(text)) if !text.text.trim().is_empty())
+        })
 }
 
 fn resolve_rejection(
@@ -466,7 +487,7 @@ fn resolve_rejection(
 fn resolve_accepted(
     context: &CandidateContext<'_>,
     action_id: String,
-    candidate: CompletionCandidate,
+    mut candidate: CompletionCandidate,
 ) -> Result<CompletionResolution, CoreError> {
     let next_iteration = context.turn.iterations + 1;
     if context
@@ -487,7 +508,13 @@ fn resolve_accepted(
     // the tool result lands, when the loop would otherwise start a completion it
     // has no budget for (see `apply_tool_batch_transition`), so the pending tool
     // is never stranded and the user is never left waiting on a silent turn.
-    let continuation = if tool_calls.is_empty() {
+    let continuation = if std::mem::take(&mut candidate.continue_text)
+        && !context.hooks.state.has_pending_turn_input()
+        && recovers_from_output_limit(&context.turn, &candidate)
+        && can_continue_answer(&context.turn, &candidate)
+    {
+        AcceptedCompletionContinuation::ContinueAnswer
+    } else if tool_calls.is_empty() {
         AcceptedCompletionContinuation::Complete {
             output: candidate.message.content_blocks(),
             stop_reason: (candidate.finish_reason == CompletionFinishReason::Length)
@@ -621,6 +648,7 @@ pub(in crate::core::turn) fn parse_completion_result(
 
     Ok(CompletionCandidate {
         message,
+        continue_text: false,
         finish_reason: result.finish_reason,
         usage: Some(result.usage),
     })
@@ -633,6 +661,7 @@ mod tests {
 
     fn text_result(text: &str) -> CompletionResult {
         CompletionResult {
+            continue_text: None,
             parts: vec![CompletionResultPart::Content(ContentBlock::text(text))],
             finish_reason: CompletionFinishReason::Stop,
             usage: test_usage(),

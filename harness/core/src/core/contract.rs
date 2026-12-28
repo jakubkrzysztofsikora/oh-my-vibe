@@ -73,6 +73,7 @@ fn reducing_the_same_command_twice_from_equal_states_agrees() {
     let result = |action_id: &str| HarnessCommand::CompletionSucceeded {
         action_id: action_id.to_string(),
         result: CompletionResult {
+            continue_text: None,
             parts: vec![CompletionResultPart::Content(ContentBlock::text(
                 "same answer",
             ))],

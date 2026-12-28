@@ -33,7 +33,6 @@ from tests.e2e.common import (
 from tests.e2e.mock_server import ChatCompletionsRequestPayload, StreamingMockServer
 from vibe import __version__
 from vibe.app_server.run_export import RunUsage
-from vibe.core.config._defaults import DEFAULT_OUTPUT_LIMIT_RETRIES
 
 pytestmark = [pytest.mark.timeout(90), pytest.mark.usefixtures("setup_e2e_env")]
 
@@ -619,14 +618,13 @@ def test_stop_signal_stops_the_turn_and_its_tool_and_exits_three(
 
 @pytest.mark.parametrize("streaming_mock_server", [_text_reply], indirect=True)
 @pytest.mark.parametrize("backend", ["generic", "mistral"])
-def test_model_request_carries_the_configured_top_p_and_no_output_cap(
+def test_model_request_carries_top_p_and_backend_output_budget(
     streaming_mock_server: StreamingMockServer, e2e_workdir: Path, backend: str
 ) -> None:
     """*Prepare*: A model configured with `top_p` and `max_output_tokens`, behind
     either backend adapter.
     *Do*: Run `vibe -p`.
-    *Assert*: The request carries `top_p` and no output cap: only Anthropic
-    requires one.
+    *Assert*: Both send `top_p`. Only the generic route reserves output room.
     """
     # Prepare
     write_e2e_config(
@@ -643,7 +641,10 @@ def test_model_request_carries_the_configured_top_p_and_no_output_cap(
     assert result.returncode == 0, result.stderr
     request: dict[str, Any] = dict(streaming_mock_server.requests[0])
     assert request["top_p"] == 0.9
-    assert "max_tokens" not in request
+    if backend == "generic":
+        assert request["max_tokens"] == 107
+    else:
+        assert "max_tokens" not in request
 
 
 @pytest.mark.parametrize("streaming_mock_server", [_text_reply], indirect=True)
@@ -720,11 +721,100 @@ def _truncated_reply(
     ]
 
 
-@pytest.mark.parametrize("streaming_mock_server", [_truncated_reply], indirect=True)
-def test_discarded_output_retries_spend_the_cumulative_budget(
+def _repeat_write(
+    request_index: int, _payload: ChatCompletionsRequestPayload
+) -> list[dict[str, object]]:
+    if request_index in {0, 2, 3}:
+        return single_tool_call_chunks(
+            call_id=f"write-{request_index}",
+            tool_name="write_file",
+            arguments={"path": "report.txt", "content": "first section\n"},
+        )
+    return assistant_text_chunks("Saved.")
+
+
+@pytest.mark.parametrize("streaming_mock_server", [_repeat_write], indirect=True)
+def test_resume_does_not_repeat_a_committed_write(
     streaming_mock_server: StreamingMockServer, e2e_workdir: Path, tmp_path: Path
 ) -> None:
-    """*Prepare*: Every seven-token reply is discarded because it hits its output cap.
+    out = tmp_path / "out"
+    result = run_vibe_headless(
+        e2e_workdir,
+        ["-p", "Write the report", "--auto-approve", "--output-dir", str(out)],
+    )
+    assert result.returncode == 0, result.stderr
+    session = read_export(out).session_id
+    assert session
+    report = e2e_workdir / "report.txt"
+    assert report.read_text() == "first section\n"
+    os.utime(report, (1, 1))
+    result = run_vibe_headless(
+        e2e_workdir, ["--resume", session, "-p", "continue", "--auto-approve"]
+    )
+    assert result.returncode == 0, result.stderr
+    assert report.stat().st_mtime == 1
+    assert (
+        json.dumps(streaming_mock_server.requests[-1]).count(
+            "This exact change succeeded"
+        )
+        == 2
+    )
+
+
+@pytest.mark.parametrize("streaming_mock_server", [_truncated_reply], indirect=True)
+def test_stopped_request_does_not_auto_continue_after_length(
+    streaming_mock_server: StreamingMockServer, e2e_workdir: Path
+) -> None:
+    result = run_vibe_headless(e2e_workdir, ["-p", "Stop."])
+    assert result.returncode == 3, result.stderr
+    assert len(streaming_mock_server.requests) == 1
+
+
+def _distinct_sections(
+    request_index: int, payload: ChatCompletionsRequestPayload
+) -> list[dict[str, object]]:
+    chunks = _truncated_reply(request_index, payload)
+    chunks[0] = StreamingMockServer.build_chunk(
+        created=1,
+        delta={"role": "assistant", "content": f"Section {request_index}."},
+        finish_reason=None,
+    )
+    return chunks
+
+
+def _finish_second_section(
+    request_index: int, payload: ChatCompletionsRequestPayload
+) -> list[dict[str, object]]:
+    if request_index:
+        return assistant_text_chunks("Section complete.")
+    return _distinct_sections(request_index, payload)
+
+
+@pytest.mark.parametrize(
+    "streaming_mock_server", [_finish_second_section], indirect=True
+)
+def test_continuation_keeps_visible_progress_and_reserves_output_room(
+    streaming_mock_server: StreamingMockServer, e2e_workdir: Path
+) -> None:
+    write_e2e_config(
+        Path(os.environ["VIBE_HOME"]),
+        streaming_mock_server.api_base,
+        model_settings=["max_output_tokens = 4096"],
+    )
+    result = run_vibe_headless(e2e_workdir, ["-p", "write the report"])
+    assert result.returncode == 0, result.stderr
+    initial, resumed = streaming_mock_server.requests
+    assert initial.get("max_tokens") == 3584
+    assert "under 1792 tokens each" in json.dumps(initial)
+    assert "Section 0." in json.dumps(resumed)
+    assert result.stdout.strip() == "Section 0.Section complete."
+
+
+@pytest.mark.parametrize("streaming_mock_server", [_distinct_sections], indirect=True)
+def test_output_continuations_spend_the_cumulative_budget(
+    streaming_mock_server: StreamingMockServer, e2e_workdir: Path, tmp_path: Path
+) -> None:
+    """*Prepare*: Each seven-token reply hits its output cap.
     *Do*: Run under a 14-token cumulative budget.
     *Assert*: Two billed replies close admission before another retry starts.
     """
@@ -750,8 +840,8 @@ def test_response_cut_off_at_the_output_cap_is_a_length_outcome(
 ) -> None:
     """*Prepare*: A model whose every answer stops at the output cap.
     *Do*: Run `vibe -p`.
-    *Assert*: Vibe asks again with feedback up to the retry cap, then exits 3
-    and the export reports `length`.
+    *Assert*: Vibe keeps the first section, stops on a repeated fragment and
+    reports `length`.
     """
     # Prepare
     output_dir = tmp_path / "out"
@@ -767,11 +857,10 @@ def test_response_cut_off_at_the_output_cap_is_a_length_outcome(
     assert export.outcome == "length"
     assert export.exit_code == 3
     assert export.stop_reason == "length"
-    assert len(streaming_mock_server.requests) == 1 + DEFAULT_OUTPUT_LIMIT_RETRIES
+    assert len(streaming_mock_server.requests) == 2
     last_request = json.dumps(streaming_mock_server.requests[-1])
-    assert last_request.count("reached the output token limit") == (
-        DEFAULT_OUTPUT_LIMIT_RETRIES
-    )
+    assert "The answer is cut" in last_request
+    assert "Continue only the unfinished answer" in last_request
 
 
 def _refused_reply(

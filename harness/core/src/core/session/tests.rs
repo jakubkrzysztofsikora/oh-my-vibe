@@ -1273,6 +1273,7 @@ fn stop_completion(action_id: String, text: &str) -> HarnessCommand {
     HarnessCommand::CompletionSucceeded {
         action_id,
         result: CompletionResult {
+            continue_text: None,
             parts: vec![CompletionResultPart::Content(ContentBlock::text(text))],
             finish_reason: CompletionFinishReason::Stop,
             usage: crate::core::testing::test_usage(),

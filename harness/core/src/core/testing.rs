@@ -499,6 +499,7 @@ pub(crate) fn advance_llm(state: HarnessState, message: Message) -> Step {
         HarnessCommand::CompletionSucceeded {
             action_id,
             result: CompletionResult {
+                continue_text: None,
                 parts,
                 finish_reason,
                 usage: test_usage(),
@@ -521,6 +522,7 @@ pub(crate) fn advance_llm_retry(
         HarnessCommand::CompletionSucceeded {
             action_id: action_id.clone(),
             result: CompletionResult {
+                continue_text: None,
                 parts: vec![CompletionResultPart::Content(ContentBlock::text(
                     "rejected draft".to_string(),
                 ))],
@@ -634,6 +636,7 @@ pub(crate) fn reply_with_input_tokens(state: HarnessState, input_tokens: u64) ->
         HarnessCommand::CompletionSucceeded {
             action_id,
             result: CompletionResult {
+                continue_text: None,
                 parts: vec![CompletionResultPart::Content(ContentBlock::text("done"))],
                 finish_reason: CompletionFinishReason::Stop,
                 usage,

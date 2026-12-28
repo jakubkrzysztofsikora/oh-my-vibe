@@ -74,6 +74,9 @@ pub(crate) struct CompletionResult {
     pub parts: Vec<CompletionResultPart>,
     pub finish_reason: CompletionFinishReason,
     pub usage: TokenUsage,
+    /// Absent on legacy journal events, whose replay must reproduce their original transitions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub continue_text: Option<bool>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
@@ -81,6 +84,8 @@ pub(crate) struct CompletionCandidate {
     pub message: CandidateMessage,
     pub finish_reason: CompletionFinishReason,
     pub usage: Option<TokenUsage>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub continue_text: bool,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]

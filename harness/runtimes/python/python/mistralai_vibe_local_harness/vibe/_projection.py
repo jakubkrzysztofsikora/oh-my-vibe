@@ -72,6 +72,7 @@ from mistralai_vibe_local_harness.session_protocol import (
     TokenUsage,
 )
 from mistralai_vibe_local_harness.vibe._fact_recorder import FactRecorder
+from mistralai_vibe_local_harness.vibe._focus import FOCUS_META_KEY
 from mistralai_vibe_local_harness.vibe._history import (
     EditableHistory,
     HistoryEntries,
@@ -82,6 +83,7 @@ from mistralai_vibe_local_harness.vibe._history import (
     has_stored_prefix,
     history_copy,
     history_scan,
+    history_scan_backward,
     history_skeletons,
     map_entries,
     materialized_history,
@@ -533,6 +535,8 @@ class SessionProjector:
                         "harness",
                         input_entry_id=input_entry_id,
                     )
+                    if observation.candidate.finish_reason == "length":
+                        committed_entry["cutOff"] = True
                     if not _replace_entry(
                         entries, cast(str, committed_entry["id"]), committed_entry
                     ):
@@ -761,6 +765,7 @@ class SessionProjector:
                     stop_reason=_completed_stop_reason(observation),
                     skip_reason=_skip_reason(observation),
                     reject_reason=_reject_reason(observation),
+                    continued_answer=_continued_answer(entries, observation),
                     repeated_tool_failure=(
                         _output_text(observation)
                         if observation.stop_reason == "repeated_tool_failure"
@@ -1385,7 +1390,12 @@ def _message_entry(
         if role in {"user", "context"}
         else None
     )
+    recovery: JsonObject = {}
     if role == "user":
+        if content_is_injected(content):
+            recovery["injected"] = True
+        elif (note := _content_meta_value(content, FOCUS_META_KEY)) is not None:
+            recovery["parentFocus"] = note
         content = displayed_user_content(content)
     return cast(
         JsonObject,
@@ -1401,6 +1411,7 @@ def _message_entry(
             "inputEntryId": input_entry_id,
             "role": role,
             "content": [public_content_block(part) for part in content],
+            **recovery,
             "source": source,
             **(
                 {"userDisplayContent": user_display_content}
@@ -2878,6 +2889,48 @@ def _reject_reason(observation: RustTurnCompletedObservation) -> str | None:
     if observation.stop_reason != "rejected":
         return None
     return _output_text(observation)
+
+
+def _continued_answer(
+    entries: Sequence[JsonObject], observation: RustTurnCompletedObservation
+) -> str | None:
+    if (
+        observation.stop_reason is not None
+        and observation.stop_reason != "output_limit"
+    ):
+        return None
+    saw_final = False
+    sections: list[str] = []
+    for entry in history_scan_backward(entries):
+        if entry.get("turnId") != observation.turn_id or entry.get("type") == "effect":
+            break
+        if entry.get("type") != "message":
+            continue
+        if entry.get("role") != "assistant":
+            break
+        outcome = entry.get("outcome")
+        if not isinstance(outcome, dict) or outcome.get("type") != "committed":
+            continue
+        if not saw_final:
+            saw_final = True
+            continue
+        if not entry.get("cutOff"):
+            break
+        if not sections:
+            sections.append(_output_text(observation))
+        content = entry.get("content")
+        if not isinstance(content, list):
+            break
+        text = "".join(
+            part["text"]
+            for part in content
+            if isinstance(part, dict)
+            and part.get("type") == "text"
+            and isinstance(part.get("text"), str)
+        )
+        if text and text != sections[-1]:
+            sections.append(text)
+    return "".join(reversed(sections)) if len(sections) > 1 else None
 
 
 def _output_text(observation: RustTurnCompletedObservation) -> str:

@@ -773,6 +773,16 @@ def _request_config(
         if action.purpose == "compaction"
         else config.agent_max_tokens
     )
+    if (
+        action.purpose == "agent"
+        and action.output_type is None
+        and config.backend == "generic"
+        and (limit := route.max_output_tokens)
+    ):
+        if (cap is None or cap >= limit) and (
+            config.max_tokens is None or config.max_tokens >= limit
+        ):
+            cap = max(1, limit * 7 // 8)
     if cap is None:
         return config
     for bound in (route.max_output_tokens, route.output_room, config.max_tokens):
@@ -1068,10 +1078,14 @@ def _stream_failed_event(
 
 
 def _stream_failure(failure: ProviderFailure, model: str) -> tuple[str, str]:
-    """The failure code, and the sentence the user reads."""
+    """The failure code, and safe recovery guidance for the user."""
     # A prompt over the model's window fails the same way on every retry.
     if failure.context_overflow:
-        return "context_overflow", failure.message
+        return (
+            "context_overflow",
+            "This request exceeds the model's context window. "
+            "Reduce the conversation or input, then retry.",
+        )
     # The model is configured to take images but its provider refuses them.
     # The image stays in history, so every later request fails the same way
     # until the user changes the model or its configuration.
@@ -1080,15 +1094,97 @@ def _stream_failure(failure: ProviderFailure, model: str) -> tuple[str, str]:
             f"Model `{model}` does not accept images. Switch with /model, or set "
             "supports_images = false for this model in your config."
         )
-    # A refused payment holds until the account can pay again, so another
-    # attempt fails the same way. The provider's own sentence says why and when
-    # that changes; the status line and raw body around it would bury it.
     if (
         failure.response is not None
         and failure.response.status == HTTPStatus.PAYMENT_REQUIRED
     ):
-        return "model_billing_denied", failure.explanation or failure.message
-    return "model_stream_failed", failure.message
+        return (
+            "model_billing_denied",
+            "The provider account has reached a usage or spending limit. "
+            "Check its current quota and limits before retrying.",
+        )
+    # A final stream that never completed is distinct from a provider error:
+    # clients can offer their existing incomplete-stream recovery action.
+    if failure.stalled or failure.label == "IncompleteProviderStream":
+        return (
+            "model_stream_incomplete",
+            "The model response was interrupted before completion. Retry the request; "
+            "if it happens again, check the provider connection or try a shorter request.",
+        )
+    return "model_stream_failed", _stream_failure_message(failure)
+
+
+def _stream_failure_message(failure: ProviderFailure) -> str:
+    if failure.empty_response:
+        return (
+            "The provider finished without sending a response. Retry the request; "
+            "if it happens again, check provider availability."
+        )
+    if failure.unusable_tool_calls:
+        return (
+            "The provider returned tool calls that could not be used. "
+            "Check that the selected model supports tool calling, then retry."
+        )
+    response = failure.response
+    if failure.category == "timed_out" or (
+        response is not None and response.status == HTTPStatus.REQUEST_TIMEOUT
+    ):
+        return "The model provider did not respond in time. Wait briefly, then retry."
+    if response is not None:
+        return _http_failure_message(failure, response.status)
+    return _transport_failure_message(failure)
+
+
+def _http_failure_message(failure: ProviderFailure, status: int) -> str:
+    if status == HTTPStatus.TOO_MANY_REQUESTS:
+        if "insufficient_quota" in {failure.error_code, failure.error_type}:
+            return (
+                "The provider reports insufficient quota. "
+                "Check the account's usage limits before retrying."
+            )
+        return (
+            "The model provider is rate-limiting requests. "
+            "Wait for the limit to clear before retrying."
+        )
+    if status == HTTPStatus.SERVICE_UNAVAILABLE:
+        return (
+            "The model provider is unavailable and may still be starting or warming up. "
+            "Wait until it is ready, then retry."
+        )
+    if failure.retryable:
+        return (
+            f"The model provider encountered a temporary service error (HTTP {status}). "
+            "Wait briefly, then retry."
+        )
+    if HTTPStatus.BAD_REQUEST <= status < HTTPStatus.INTERNAL_SERVER_ERROR:
+        return (
+            f"The model provider rejected the request (HTTP {status}). "
+            "Review the input, model, and provider settings; change what is invalid "
+            "before retrying, since resending it unchanged will fail again."
+        )
+    return (
+        f"The model provider returned an error (HTTP {status}). "
+        "Check provider status before retrying."
+    )
+
+
+def _transport_failure_message(failure: ProviderFailure) -> str:
+    if failure.category == "connection":
+        if failure.retryable:
+            return (
+                "Could not connect to the model provider. It may still be starting; "
+                "wait until it is ready, then retry."
+            )
+        return (
+            "Could not establish a secure connection to the model provider. "
+            "Check the provider endpoint and TLS settings before retrying."
+        )
+    if failure.retryable:
+        return "The model provider had a temporary problem. Wait briefly, then retry."
+    return (
+        "The model request failed. Review the selected model and provider settings "
+        "before retrying."
+    )
 
 
 def _refuses_image_input(failure: ProviderFailure) -> bool:

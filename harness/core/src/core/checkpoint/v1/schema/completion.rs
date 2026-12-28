@@ -88,6 +88,8 @@ pub(in crate::core::checkpoint::v1) struct CheckpointCompletionCandidate {
     message: CheckpointCandidateMessage,
     finish_reason: CheckpointCompletionFinishReason,
     usage: Option<CheckpointTokenUsage>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    continue_text: bool,
 }
 
 impl CheckpointCompletionCandidate {
@@ -98,6 +100,7 @@ impl CheckpointCompletionCandidate {
         Ok(Self {
             message: CheckpointCandidateMessage::capture(&candidate.message),
             finish_reason: CheckpointCompletionFinishReason::capture(&candidate.finish_reason),
+            continue_text: candidate.continue_text,
             usage: candidate.usage.as_ref().map(CheckpointTokenUsage::capture),
         })
     }
@@ -106,6 +109,7 @@ impl CheckpointCompletionCandidate {
         let candidate = CompletionCandidate {
             message: self.message.restore(),
             finish_reason: self.finish_reason.restore(),
+            continue_text: self.continue_text,
             usage: self.usage.map(CheckpointTokenUsage::restore),
         };
         validate_restored_candidate(&candidate)?;

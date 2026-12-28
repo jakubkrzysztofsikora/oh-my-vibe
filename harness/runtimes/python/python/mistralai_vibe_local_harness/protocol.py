@@ -1107,6 +1107,9 @@ RustCompletionResultPart = Annotated[
 class RustCompletionResult(RustProtocolModel):
     parts: list[RustCompletionResultPart] = Field(min_length=1)
     finish_reason: RustCompletionFinishReason
+    continue_text: bool | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     # Required: a provider reply without usage is a Provider failure.
     usage: RustTokenUsage
 
@@ -1119,6 +1122,7 @@ class RustCompletionCandidate(RustProtocolModel):
     message: RustCandidateMessage
     finish_reason: RustCompletionFinishReason
     usage: RustTokenUsage | None
+    continue_text: bool = Field(default=False, exclude_if=lambda value: not value)
 
 
 class RustAcceptCandidate(RustProtocolModel):

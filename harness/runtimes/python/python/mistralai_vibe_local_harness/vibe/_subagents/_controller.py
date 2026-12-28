@@ -31,7 +31,9 @@ from mistralai_vibe_local_harness.protocol import (
     RustToolSucceededEvent,
     RustToolSuccessResult,
 )
+from mistralai_vibe_local_harness.session_protocol import PublicSessionState
 from mistralai_vibe_local_harness.vibe._errors import HarnessStaleTurnError
+from mistralai_vibe_local_harness.vibe._focus import FOCUS_META_KEY, focus_note
 from mistralai_vibe_local_harness.vibe._observability import (
     add_subagent_active_turns,
     add_subagent_recovery_failure,
@@ -136,6 +138,9 @@ tracer = trace.get_tracer(__name__)
 class ParentRuntime(Protocol):
     @property
     def session_id(self) -> str: ...
+
+    @property
+    def projection(self) -> PublicSessionState: ...
 
     @property
     def runtime_state(self) -> RuntimeStateV3: ...
@@ -1271,6 +1276,11 @@ class SubagentController:
                 exc_info=True,
             )
 
+    def _parent_input_meta(self, content_meta: JsonObject | None = None) -> JsonObject:
+        meta = dict(content_meta or {})
+        meta[FOCUS_META_KEY] = focus_note(self._runtime.projection.history.entries)
+        return meta
+
     async def _resume_spawn(
         self,
         action: RustRuntimeBuiltinToolCallAction,
@@ -1297,6 +1307,7 @@ class SubagentController:
                     message=request.message,
                     target=target,
                     operation_key=action.action_id,
+                    content_meta=self._parent_input_meta(),
                 )
             except Exception as exc:
                 return await self._fail_spawn(
@@ -1526,7 +1537,7 @@ class SubagentController:
                 message=request.message,
                 known_generation=_require_current_generation(child),
                 operation_key=operation_key,
-                content_meta=content_meta,
+                content_meta=self._parent_input_meta(content_meta),
             )
             resolved = admission.target
             if not isinstance(resolved, SendStartTarget | SendSteerTarget):

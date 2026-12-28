@@ -1209,6 +1209,8 @@ def _turn_record(turn: PublicTurn) -> TurnRecord:
                     else turn.reject_reason
                     if turn.reject_reason is not None
                     else turn.repeated_tool_failure
+                    if turn.repeated_tool_failure is not None
+                    else turn.continued_answer
                 ),
             )
         case FailedPublicTurn():

@@ -556,6 +556,7 @@ fn completion_hook_state(point: HookPoint) -> HarnessState {
 
 fn completion_candidate() -> CompletionCandidate {
     CompletionCandidate {
+        continue_text: false,
         message: CandidateMessage {
             role: AssistantRole::Assistant,
             content: vec![AssistantPart::Content(text_block("candidate answer"))],

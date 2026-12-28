@@ -1921,8 +1921,9 @@ class VibeConfigSchema(ConfigSchema):  # noqa: PLR0904 - the effective config re
             "Output token cap sent as max_tokens on every agent and subagent "
             "request, whatever the provider, held to the model's max output and "
             "to the room the context window leaves above the compaction "
-            "threshold. 0 sends a cap only where the provider requires one: the "
-            "model's max_output_tokens. Unified harness only."
+            "threshold. Generic providers reserve one eighth of a known full "
+            "output window for unstructured answers. 0 uses the automatic cap. "
+            "Unified harness only."
         ),
     )
     compaction_max_output_tokens: Annotated[int, WithReplaceMerge()] = Field(
@@ -1952,9 +1953,9 @@ class VibeConfigSchema(ConfigSchema):  # noqa: PLR0904 - the effective config re
         default=DEFAULT_OUTPUT_LIMIT_RETRIES,
         ge=0,
         description=(
-            "Answers cut off at the output token limit that a turn discards and "
-            "asks again for, with feedback asking for a shorter response. 0 ends "
-            "the turn on the first cut-off answer. Unified harness only."
+            "Recovery attempts per turn after reaching the output limit. Keep "
+            "partial text and continue at most twice. Retry incomplete calls "
+            "in smaller steps. 0 stops at the first cutoff. Unified harness only."
         ),
     )
     api_connect_timeout: Annotated[float, WithReplaceMerge()] = Field(

@@ -896,6 +896,15 @@ fn apply_accepted_completion(
         candidate,
     });
     match continuation {
+        AcceptedCompletionContinuation::ContinueAnswer => {
+            state.require_active_mut()?.output_limit_retries += 1;
+            state.mark_model_input_ready()?;
+            state.context.push_in_current_turn(StoredMessage::injected(Message::context(vec![
+                ContentBlock::text("Your previous section reached the output token limit. Continue only the unfinished answer from the cutoff. Do not repeat text or actions."),
+            ])));
+            let action = continue_active_turn(state)?;
+            Ok(outcome.after(outcome_for_action(state, action)?))
+        }
         AcceptedCompletionContinuation::Complete {
             output,
             stop_reason,

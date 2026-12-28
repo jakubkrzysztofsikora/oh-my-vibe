@@ -3556,8 +3556,6 @@ class HarnessProcess:
                         ),
                         turn=RustTurnSettings(
                             max_iterations=max_iterations,
-                            # A cut-off answer is discarded and asked for again
-                            # with feedback, at most this many times a turn.
                             output_limit_recovery=(
                                 RustRetryOutputLimitRecovery(
                                     max_retries=config.output_limit_retries
