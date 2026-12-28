@@ -948,6 +948,21 @@ class UnifiedPluginProvider:
             definitions = relocate_plugin_contexts(
                 definitions, skills, self._sandbox_skills.locate
             )
+        tools = self._agent_tools(session_id) if self._agent_tools is not None else None
+        if tools is not None and "skill" not in tools.available:
+            # This bind path is separate from discover_session_skills. Keep
+            # Core-facing plugin capabilities in sync when the tool is denied;
+            # payloads and the user-facing catalogue remain available.
+            definitions = tuple(
+                definition.model_copy(
+                    update={
+                        "capabilities": definition.capabilities.model_copy(
+                            update={"skills": []}
+                        )
+                    }
+                )
+                for definition in definitions
+            )
         agents = list(bound.materialized.resolution.agents)
         workspace = list(self._agent_types() if self._agent_types is not None else ())
         unloaded = tuple(
@@ -958,7 +973,7 @@ class UnifiedPluginProvider:
                 definitions=definitions,
                 rejected_agent_types=_rejected_agent_types(unloaded),
             )
-        if self._agent_tools is None:
+        if tools is None:
             logger.warning(
                 "Not binding %d agent type(s): no tool catalogue to "
                 "resolve their ceilings against",
@@ -968,7 +983,6 @@ class UnifiedPluginProvider:
                 definitions=definitions,
                 rejected_agent_types=_rejected_agent_types(unloaded),
             )
-        tools = self._agent_tools(session_id)
         if "skill" in tools.available:
             plugin_skill_names = frozenset(
                 skill.name

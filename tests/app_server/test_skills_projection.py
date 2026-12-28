@@ -404,6 +404,61 @@ def test_denying_the_skill_tool_denies_plugin_skills_too(tmp_path: Path) -> None
     assert "toolkit:deploy" in {skill.name for skill in denied.catalogue}
 
 
+@pytest.mark.parametrize(
+    ("available", "expected"),
+    [(frozenset(), []), (frozenset({"skill"}), ["toolkit:deploy"])],
+)
+def test_plugin_bind_projection_respects_skill_tool_availability(
+    tmp_path: Path, available: frozenset[str], expected: list[str]
+) -> None:
+    """The bind path must not leave Core plugin skills when `skill` is denied."""
+    from vibe.app_server._agent_types import AgentToolCatalogue
+    from vibe.app_server._plugins import SessionPlugins, UnifiedPluginProvider
+    from vibe.core.plugins._materialize import MaterializedPluginSet
+    from vibe.core.plugins._native import ResolvedPluginSet
+    from vibe.core.plugins._snapshot import ResolvedPluginSnapshot
+    from vibe.core.tools.base import ToolPermission
+
+    plugin_path = _write_skill(tmp_path / "plugin", "deploy")
+    alias = "toolkit:deploy"
+    resolution = ResolvedPluginSet(
+        plugins=(),
+        skills={alias: _skill(alias, path=plugin_path, source=SkillSource.PLUGIN)},
+        mcp_servers=(),
+        runtime_hooks=(),
+        knowledge=(),
+        agents=(),
+        libraries=(),
+        connectors=(),
+        issues=(),
+    )
+    bound = SessionPlugins(
+        materialized=MaterializedPluginSet.empty(resolution),
+        snapshot=ResolvedPluginSnapshot(),
+        workdir=tmp_path,
+    )
+    provider = UnifiedPluginProvider(
+        storage_root=tmp_path / "sessions",
+        workdir=tmp_path,
+        installed_roots={},
+        agent_tools=lambda session_id=None: AgentToolCatalogue(
+            available=available, permission_of=lambda _name: ToolPermission.ASK
+        ),
+        agent_types=lambda: (),
+        agent_rejections=lambda: (),
+    )
+
+    projection = provider._project(  # pyright: ignore[reportPrivateUsage]
+        bound, [_plugin_context((alias, str(plugin_path)))], session_id="session"
+    )
+
+    assert [
+        skill.name
+        for context in projection.definitions
+        for skill in context.capabilities.skills
+    ] == expected
+
+
 @pytest.mark.usefixtures("config_dir")
 @pytest.mark.parametrize(("registry", "winner"), [(False, "host"), (True, "project")])
 def test_a_sandbox_ranks_its_project_skills_as_the_host_ranks_its_own(
