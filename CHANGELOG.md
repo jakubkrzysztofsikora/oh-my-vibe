@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Per-session OMP → OMV Flash bridge: `services/omv-flash-proxy` serves an OpenAI Chat Completions endpoint, starts one tmux session running a fresh OMV app-server pinned to `mistral-5-flash` per OMP session, relays only new prompts and their output, and rejects unavailable Flash instead of falling back to the active model. `integrations/omp/omv-flash-proxy.ts` registers `omv/mistral-5-flash` and closes each session's worker when that OMP session ends
+
 ## [3.4.3] - 2026-12-26
 
 ### Added
