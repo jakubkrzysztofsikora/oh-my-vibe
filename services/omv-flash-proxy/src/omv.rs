@@ -367,9 +367,7 @@ impl AppServer {
                     "agentConfig": {
                         "cwd": cwd_string,
                         "headless": true,
-                        "trustWorkspace": true,
-                        "disabledTools": ["*"],
-                        "todoPlan": false
+                        "trustWorkspace": true
                     },
                     "historyLimit": 200,
                     "model": requested_model,

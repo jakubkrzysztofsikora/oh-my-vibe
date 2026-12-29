@@ -286,6 +286,15 @@ def test_basic_chat_and_close_cleanup(tmp_path: Path) -> None:
         turns = [event for event in read_events(log_path) if event.get("event") == "turn"]
         assert [event["text"] for event in turns] == ["hello", "second"]
 
+        starts = [
+            event for event in read_events(log_path) if event.get("event") == "session_start"
+        ]
+        assert starts
+        agent_config = starts[0]["agentConfig"]
+        assert agent_config["cwd"] == str(tmp_path)
+        assert agent_config.get("trustWorkspace") is True
+        assert "disabledTools" not in agent_config
+
         status, _ = http(base, "POST", "/_omv/close", {"session_id": session_id})
         assert status == HTTP_OK
         assert wait_until(

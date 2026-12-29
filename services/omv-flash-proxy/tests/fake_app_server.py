@@ -96,6 +96,7 @@ def main() -> None:
                     "event": "session_start",
                     "pid": os.getpid(),
                     "cwd": params.get("agentConfig", {}).get("cwd"),
+                    "agentConfig": params.get("agentConfig", {}),
                     "model": params.get("model"),
                 }
             )
