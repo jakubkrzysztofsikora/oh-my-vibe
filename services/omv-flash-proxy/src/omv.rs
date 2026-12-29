@@ -188,6 +188,7 @@ pub async fn worker_main(args: &[String]) -> Result<()> {
                 continue;
             }
         };
+        let mut fatal = false;
         match request.get("type").and_then(Value::as_str) {
             Some("prompt") => {
                 let id = request.get("id").cloned().unwrap_or(Value::Null);
@@ -202,6 +203,7 @@ pub async fn worker_main(args: &[String]) -> Result<()> {
                     Err(error) => {
                         let message = format!("{error:#}");
                         log(&format!("turn failed: {message}"));
+                        fatal = true;
                         json!({"type": "error", "id": id, "message": message})
                     }
                 };
@@ -212,6 +214,9 @@ pub async fn worker_main(args: &[String]) -> Result<()> {
                 }
                 if let Err(error) = write_half.flush().await {
                     log(&format!("flush response failed: {error}"));
+                    break;
+                }
+                if fatal {
                     break;
                 }
             }
@@ -362,7 +367,9 @@ impl AppServer {
                     "agentConfig": {
                         "cwd": cwd_string,
                         "headless": true,
-                        "trustWorkspace": true
+                        "trustWorkspace": true,
+                        "disabledTools": ["*"],
+                        "todoPlan": false
                     },
                     "historyLimit": 200,
                     "model": requested_model,
@@ -386,7 +393,7 @@ impl AppServer {
         server
             .call(
                 "session/ready/wait",
-                json!({"sessionId": session_id, "integrations": true}),
+                json!({"sessionId": session_id, "integrations": false}),
                 APP_SERVER_READY_TIMEOUT,
             )
             .await
